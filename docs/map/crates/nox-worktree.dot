@@ -1,0 +1,144 @@
+digraph {
+
+    graph [
+        label="nox_worktree",
+        labelloc=t,
+
+        pad=0.4,
+
+        // Consider rendering the graph using a different layout algorithm, such as:
+        // [dot, neato, twopi, circo, fdp, sfdp]
+        layout=neato,
+        overlap=false,
+        splines="line",
+        rankdir=LR,
+
+        fontname="Helvetica", 
+        fontsize="36",
+    ];
+
+    node [
+        fontname="monospace",
+        fontsize="10",
+        shape="record",
+        style="filled",
+    ];
+
+    edge [
+        fontname="monospace",
+        fontsize="10",
+    ];
+
+    "bool" [label="external builtin|bool", fillcolor="#81c169"]; // "builtin" node
+    "i32" [label="external builtin|i32", fillcolor="#81c169"]; // "builtin" node
+    "nox_worktree" [label="crate|nox_worktree", fillcolor="#5397c8"]; // "crate" node
+    "nox_worktree::config" [label="pub mod|nox_worktree::config", fillcolor="#81c169"]; // "mod" node
+    "nox_worktree::config::CopyRule" [label="pub struct|nox_worktree::config::CopyRule", fillcolor="#81c169"]; // "struct" node
+    "nox_worktree::config::LinkRule" [label="pub struct|nox_worktree::config::LinkRule", fillcolor="#81c169"]; // "struct" node
+    "nox_worktree::config::WorktreeConfig" [label="pub struct|nox_worktree::config::WorktreeConfig", fillcolor="#81c169"]; // "struct" node
+    "nox_worktree::config::WorktreeConfigError" [label="pub enum|nox_worktree::config::WorktreeConfigError", fillcolor="#81c169"]; // "enum" node
+    "nox_worktree::config::load_worktree_config" [label="pub fn|nox_worktree::config::load_worktree_config", fillcolor="#81c169"]; // "fn" node
+    "nox_worktree::config::validate_config" [label="pub(self) fn|nox_worktree::config::validate_config", fillcolor="#db5367"]; // "fn" node
+    "nox_worktree::ops" [label="pub mod|nox_worktree::ops", fillcolor="#81c169"]; // "mod" node
+    "nox_worktree::ops::WorktreeOpsError" [label="pub enum|nox_worktree::ops::WorktreeOpsError", fillcolor="#81c169"]; // "enum" node
+    "nox_worktree::ops::branch_exists" [label="pub fn|nox_worktree::ops::branch_exists", fillcolor="#81c169"]; // "fn" node
+    "nox_worktree::ops::branch_name" [label="pub fn|nox_worktree::ops::branch_name", fillcolor="#81c169"]; // "fn" node
+    "nox_worktree::ops::cleanup_session" [label="pub fn|nox_worktree::ops::cleanup_session", fillcolor="#81c169"]; // "fn" node
+    "nox_worktree::ops::create_worktree" [label="pub fn|nox_worktree::ops::create_worktree", fillcolor="#81c169"]; // "fn" node
+    "nox_worktree::ops::run_path" [label="pub fn|nox_worktree::ops::run_path", fillcolor="#81c169"]; // "fn" node
+    "nox_worktree::ops::worktree_path" [label="pub fn|nox_worktree::ops::worktree_path", fillcolor="#81c169"]; // "fn" node
+    "nox_worktree::prepare" [label="pub mod|nox_worktree::prepare", fillcolor="#81c169"]; // "mod" node
+    "nox_worktree::prepare::PrepareError" [label="pub enum|nox_worktree::prepare::PrepareError", fillcolor="#81c169"]; // "enum" node
+    "nox_worktree::prepare::PrepareExecution" [label="pub struct|nox_worktree::prepare::PrepareExecution", fillcolor="#81c169"]; // "struct" node
+    "nox_worktree::prepare::PrepareOp" [label="pub enum|nox_worktree::prepare::PrepareOp", fillcolor="#81c169"]; // "enum" node
+    "nox_worktree::prepare::copy_if_needed" [label="pub(self) fn|nox_worktree::prepare::copy_if_needed", fillcolor="#db5367"]; // "fn" node
+    "nox_worktree::prepare::execute_prepare_ops" [label="pub fn|nox_worktree::prepare::execute_prepare_ops", fillcolor="#81c169"]; // "fn" node
+    "nox_worktree::prepare::git_status_clean" [label="pub(self) fn|nox_worktree::prepare::git_status_clean", fillcolor="#db5367"]; // "fn" node
+    "nox_worktree::prepare::link_if_needed" [label="pub(self) fn|nox_worktree::prepare::link_if_needed", fillcolor="#db5367"]; // "fn" node
+    "nox_worktree::prepare::normalize_target_path" [label="pub(self) fn|nox_worktree::prepare::normalize_target_path", fillcolor="#db5367"]; // "fn" node
+    "nox_worktree::prepare::run_validate_command" [label="pub fn|nox_worktree::prepare::run_validate_command", fillcolor="#81c169"]; // "fn" node
+    "serde_core::de::Deserialize" [label="external trait|serde_core::de::Deserialize", fillcolor="#81c169"]; // "trait" node
+    "str" [label="external builtin|str", fillcolor="#81c169"]; // "builtin" node
+
+    "nox_worktree" -> "nox_worktree::config" [label="owns", color="#000000", style="solid"] [constraint=true]; // "owns" edge
+    "nox_worktree" -> "nox_worktree::config::WorktreeConfig" [label="uses", color="#7f7f7f", style="dashed"] [constraint=false]; // "uses" edge
+    "nox_worktree" -> "nox_worktree::config::WorktreeConfigError" [label="uses", color="#7f7f7f", style="dashed"] [constraint=false]; // "uses" edge
+    "nox_worktree" -> "nox_worktree::config::load_worktree_config" [label="uses", color="#7f7f7f", style="dashed"] [constraint=false]; // "uses" edge
+    "nox_worktree" -> "nox_worktree::ops" [label="owns", color="#000000", style="solid"] [constraint=true]; // "owns" edge
+    "nox_worktree" -> "nox_worktree::ops::WorktreeOpsError" [label="uses", color="#7f7f7f", style="dashed"] [constraint=false]; // "uses" edge
+    "nox_worktree" -> "nox_worktree::ops::branch_exists" [label="uses", color="#7f7f7f", style="dashed"] [constraint=false]; // "uses" edge
+    "nox_worktree" -> "nox_worktree::ops::branch_name" [label="uses", color="#7f7f7f", style="dashed"] [constraint=false]; // "uses" edge
+    "nox_worktree" -> "nox_worktree::ops::cleanup_session" [label="uses", color="#7f7f7f", style="dashed"] [constraint=false]; // "uses" edge
+    "nox_worktree" -> "nox_worktree::ops::create_worktree" [label="uses", color="#7f7f7f", style="dashed"] [constraint=false]; // "uses" edge
+    "nox_worktree" -> "nox_worktree::ops::run_path" [label="uses", color="#7f7f7f", style="dashed"] [constraint=false]; // "uses" edge
+    "nox_worktree" -> "nox_worktree::ops::worktree_path" [label="uses", color="#7f7f7f", style="dashed"] [constraint=false]; // "uses" edge
+    "nox_worktree" -> "nox_worktree::prepare" [label="owns", color="#000000", style="solid"] [constraint=true]; // "owns" edge
+    "nox_worktree" -> "nox_worktree::prepare::PrepareError" [label="uses", color="#7f7f7f", style="dashed"] [constraint=false]; // "uses" edge
+    "nox_worktree" -> "nox_worktree::prepare::PrepareExecution" [label="uses", color="#7f7f7f", style="dashed"] [constraint=false]; // "uses" edge
+    "nox_worktree" -> "nox_worktree::prepare::PrepareOp" [label="uses", color="#7f7f7f", style="dashed"] [constraint=false]; // "uses" edge
+    "nox_worktree" -> "nox_worktree::prepare::execute_prepare_ops" [label="uses", color="#7f7f7f", style="dashed"] [constraint=false]; // "uses" edge
+    "nox_worktree" -> "nox_worktree::prepare::run_validate_command" [label="uses", color="#7f7f7f", style="dashed"] [constraint=false]; // "uses" edge
+    "nox_worktree::config" -> "nox_worktree::config::CopyRule" [label="owns", color="#000000", style="solid"] [constraint=true]; // "owns" edge
+    "nox_worktree::config" -> "nox_worktree::config::LinkRule" [label="owns", color="#000000", style="solid"] [constraint=true]; // "owns" edge
+    "nox_worktree::config" -> "nox_worktree::config::WorktreeConfig" [label="owns", color="#000000", style="solid"] [constraint=true]; // "owns" edge
+    "nox_worktree::config" -> "nox_worktree::config::WorktreeConfigError" [label="owns", color="#000000", style="solid"] [constraint=true]; // "owns" edge
+    "nox_worktree::config" -> "nox_worktree::config::load_worktree_config" [label="owns", color="#000000", style="solid"] [constraint=true]; // "owns" edge
+    "nox_worktree::config" -> "nox_worktree::config::validate_config" [label="owns", color="#000000", style="solid"] [constraint=true]; // "owns" edge
+    "nox_worktree::config" -> "serde_core::de::Deserialize" [label="uses", color="#7f7f7f", style="dashed"] [constraint=false]; // "uses" edge
+    "nox_worktree::config::load_worktree_config" -> "bool" [label="uses", color="#7f7f7f", style="dashed"] [constraint=false]; // "uses" edge
+    "nox_worktree::config::load_worktree_config" -> "nox_worktree::config::WorktreeConfig" [label="uses", color="#7f7f7f", style="dashed"] [constraint=false]; // "uses" edge
+    "nox_worktree::config::load_worktree_config" -> "nox_worktree::config::WorktreeConfigError" [label="uses", color="#7f7f7f", style="dashed"] [constraint=false]; // "uses" edge
+    "nox_worktree::config::load_worktree_config" -> "str" [label="uses", color="#7f7f7f", style="dashed"] [constraint=false]; // "uses" edge
+    "nox_worktree::config::validate_config" -> "bool" [label="uses", color="#7f7f7f", style="dashed"] [constraint=false]; // "uses" edge
+    "nox_worktree::config::validate_config" -> "nox_worktree::config::WorktreeConfig" [label="uses", color="#7f7f7f", style="dashed"] [constraint=false]; // "uses" edge
+    "nox_worktree::config::validate_config" -> "nox_worktree::config::WorktreeConfigError" [label="uses", color="#7f7f7f", style="dashed"] [constraint=false]; // "uses" edge
+    "nox_worktree::config::validate_config" -> "str" [label="uses", color="#7f7f7f", style="dashed"] [constraint=false]; // "uses" edge
+    "nox_worktree::ops" -> "nox_worktree::ops::WorktreeOpsError" [label="owns", color="#000000", style="solid"] [constraint=true]; // "owns" edge
+    "nox_worktree::ops" -> "nox_worktree::ops::branch_exists" [label="owns", color="#000000", style="solid"] [constraint=true]; // "owns" edge
+    "nox_worktree::ops" -> "nox_worktree::ops::branch_name" [label="owns", color="#000000", style="solid"] [constraint=true]; // "owns" edge
+    "nox_worktree::ops" -> "nox_worktree::ops::cleanup_session" [label="owns", color="#000000", style="solid"] [constraint=true]; // "owns" edge
+    "nox_worktree::ops" -> "nox_worktree::ops::create_worktree" [label="owns", color="#000000", style="solid"] [constraint=true]; // "owns" edge
+    "nox_worktree::ops" -> "nox_worktree::ops::run_path" [label="owns", color="#000000", style="solid"] [constraint=true]; // "owns" edge
+    "nox_worktree::ops" -> "nox_worktree::ops::worktree_path" [label="owns", color="#000000", style="solid"] [constraint=true]; // "owns" edge
+    "nox_worktree::ops::branch_exists" -> "nox_worktree::ops::WorktreeOpsError" [label="uses", color="#7f7f7f", style="dashed"] [constraint=false]; // "uses" edge
+    "nox_worktree::ops::branch_exists" -> "str" [label="uses", color="#7f7f7f", style="dashed"] [constraint=false]; // "uses" edge
+    "nox_worktree::ops::branch_name" -> "str" [label="uses", color="#7f7f7f", style="dashed"] [constraint=false]; // "uses" edge
+    "nox_worktree::ops::cleanup_session" -> "bool" [label="uses", color="#7f7f7f", style="dashed"] [constraint=false]; // "uses" edge
+    "nox_worktree::ops::cleanup_session" -> "nox_worktree::ops::WorktreeOpsError" [label="uses", color="#7f7f7f", style="dashed"] [constraint=false]; // "uses" edge
+    "nox_worktree::ops::cleanup_session" -> "str" [label="uses", color="#7f7f7f", style="dashed"] [constraint=false]; // "uses" edge
+    "nox_worktree::ops::create_worktree" -> "bool" [label="uses", color="#7f7f7f", style="dashed"] [constraint=false]; // "uses" edge
+    "nox_worktree::ops::create_worktree" -> "nox_worktree::ops::WorktreeOpsError" [label="uses", color="#7f7f7f", style="dashed"] [constraint=false]; // "uses" edge
+    "nox_worktree::ops::create_worktree" -> "str" [label="uses", color="#7f7f7f", style="dashed"] [constraint=false]; // "uses" edge
+    "nox_worktree::ops::run_path" -> "str" [label="uses", color="#7f7f7f", style="dashed"] [constraint=false]; // "uses" edge
+    "nox_worktree::ops::worktree_path" -> "str" [label="uses", color="#7f7f7f", style="dashed"] [constraint=false]; // "uses" edge
+    "nox_worktree::prepare" -> "nox_worktree::prepare::PrepareError" [label="owns", color="#000000", style="solid"] [constraint=true]; // "owns" edge
+    "nox_worktree::prepare" -> "nox_worktree::prepare::PrepareExecution" [label="owns", color="#000000", style="solid"] [constraint=true]; // "owns" edge
+    "nox_worktree::prepare" -> "nox_worktree::prepare::PrepareOp" [label="owns", color="#000000", style="solid"] [constraint=true]; // "owns" edge
+    "nox_worktree::prepare" -> "nox_worktree::prepare::copy_if_needed" [label="owns", color="#000000", style="solid"] [constraint=true]; // "owns" edge
+    "nox_worktree::prepare" -> "nox_worktree::prepare::execute_prepare_ops" [label="owns", color="#000000", style="solid"] [constraint=true]; // "owns" edge
+    "nox_worktree::prepare" -> "nox_worktree::prepare::git_status_clean" [label="owns", color="#000000", style="solid"] [constraint=true]; // "owns" edge
+    "nox_worktree::prepare" -> "nox_worktree::prepare::link_if_needed" [label="owns", color="#000000", style="solid"] [constraint=true]; // "owns" edge
+    "nox_worktree::prepare" -> "nox_worktree::prepare::normalize_target_path" [label="owns", color="#000000", style="solid"] [constraint=true]; // "owns" edge
+    "nox_worktree::prepare" -> "nox_worktree::prepare::run_validate_command" [label="owns", color="#000000", style="solid"] [constraint=true]; // "owns" edge
+    "nox_worktree::prepare::copy_if_needed" -> "bool" [label="uses", color="#7f7f7f", style="dashed"] [constraint=false]; // "uses" edge
+    "nox_worktree::prepare::copy_if_needed" -> "nox_worktree::prepare::PrepareError" [label="uses", color="#7f7f7f", style="dashed"] [constraint=false]; // "uses" edge
+    "nox_worktree::prepare::copy_if_needed" -> "str" [label="uses", color="#7f7f7f", style="dashed"] [constraint=false]; // "uses" edge
+    "nox_worktree::prepare::execute_prepare_ops" -> "bool" [label="uses", color="#7f7f7f", style="dashed"] [constraint=false]; // "uses" edge
+    "nox_worktree::prepare::execute_prepare_ops" -> "i32" [label="uses", color="#7f7f7f", style="dashed"] [constraint=false]; // "uses" edge
+    "nox_worktree::prepare::execute_prepare_ops" -> "nox_worktree::prepare::PrepareError" [label="uses", color="#7f7f7f", style="dashed"] [constraint=false]; // "uses" edge
+    "nox_worktree::prepare::execute_prepare_ops" -> "nox_worktree::prepare::PrepareExecution" [label="uses", color="#7f7f7f", style="dashed"] [constraint=false]; // "uses" edge
+    "nox_worktree::prepare::execute_prepare_ops" -> "nox_worktree::prepare::PrepareOp" [label="uses", color="#7f7f7f", style="dashed"] [constraint=false]; // "uses" edge
+    "nox_worktree::prepare::git_status_clean" -> "nox_worktree::prepare::PrepareError" [label="uses", color="#7f7f7f", style="dashed"] [constraint=false]; // "uses" edge
+    "nox_worktree::prepare::git_status_clean" -> "str" [label="uses", color="#7f7f7f", style="dashed"] [constraint=false]; // "uses" edge
+    "nox_worktree::prepare::link_if_needed" -> "bool" [label="uses", color="#7f7f7f", style="dashed"] [constraint=false]; // "uses" edge
+    "nox_worktree::prepare::link_if_needed" -> "nox_worktree::prepare::PrepareError" [label="uses", color="#7f7f7f", style="dashed"] [constraint=false]; // "uses" edge
+    "nox_worktree::prepare::link_if_needed" -> "str" [label="uses", color="#7f7f7f", style="dashed"] [constraint=false]; // "uses" edge
+    "nox_worktree::prepare::normalize_target_path" -> "bool" [label="uses", color="#7f7f7f", style="dashed"] [constraint=false]; // "uses" edge
+    "nox_worktree::prepare::normalize_target_path" -> "nox_worktree::prepare::PrepareError" [label="uses", color="#7f7f7f", style="dashed"] [constraint=false]; // "uses" edge
+    "nox_worktree::prepare::normalize_target_path" -> "str" [label="uses", color="#7f7f7f", style="dashed"] [constraint=false]; // "uses" edge
+    "nox_worktree::prepare::run_validate_command" -> "bool" [label="uses", color="#7f7f7f", style="dashed"] [constraint=false]; // "uses" edge
+    "nox_worktree::prepare::run_validate_command" -> "i32" [label="uses", color="#7f7f7f", style="dashed"] [constraint=false]; // "uses" edge
+    "nox_worktree::prepare::run_validate_command" -> "nox_worktree::prepare::PrepareError" [label="uses", color="#7f7f7f", style="dashed"] [constraint=false]; // "uses" edge
+    "nox_worktree::prepare::run_validate_command" -> "str" [label="uses", color="#7f7f7f", style="dashed"] [constraint=false]; // "uses" edge
+
+}

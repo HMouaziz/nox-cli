@@ -1,0 +1,336 @@
+digraph {
+
+    graph [
+        label="noxd",
+        labelloc=t,
+
+        pad=0.4,
+
+        // Consider rendering the graph using a different layout algorithm, such as:
+        // [dot, neato, twopi, circo, fdp, sfdp]
+        layout=neato,
+        overlap=false,
+        splines="line",
+        rankdir=LR,
+
+        fontname="Helvetica", 
+        fontsize="36",
+    ];
+
+    node [
+        fontname="monospace",
+        fontsize="10",
+        shape="record",
+        style="filled",
+    ];
+
+    edge [
+        fontname="monospace",
+        fontsize="10",
+    ];
+
+    "axum::extract::path::Path" [label="external struct|axum::extract::path::Path", fillcolor="#81c169"]; // "struct" node
+    "axum::extract::state::State" [label="external struct|axum::extract::state::State", fillcolor="#81c169"]; // "struct" node
+    "axum::json::Json" [label="external struct|axum::json::Json", fillcolor="#81c169"]; // "struct" node
+    "axum::routing::Router" [label="external struct|axum::routing::Router", fillcolor="#81c169"]; // "struct" node
+    "axum::routing::method_routing::MethodRouter" [label="external struct|axum::routing::method_routing::MethodRouter", fillcolor="#81c169"]; // "struct" node
+    "axum::routing::method_routing::get" [label="external fn|axum::routing::method_routing::get", fillcolor="#81c169"]; // "fn" node
+    "axum::routing::method_routing::post" [label="external fn|axum::routing::method_routing::post", fillcolor="#81c169"]; // "fn" node
+    "axum::serve::Serve" [label="external struct|axum::serve::Serve", fillcolor="#81c169"]; // "struct" node
+    "bool" [label="external builtin|bool", fillcolor="#81c169"]; // "builtin" node
+    "http::status::StatusCode" [label="external struct|http::status::StatusCode", fillcolor="#81c169"]; // "struct" node
+    "nox_core::module_manifest::ModuleManifest" [label="external struct|nox_core::module_manifest::ModuleManifest", fillcolor="#81c169"]; // "struct" node
+    "nox_core::module_runner::ModuleRunResult" [label="external struct|nox_core::module_runner::ModuleRunResult", fillcolor="#81c169"]; // "struct" node
+    "nox_core::module_runner::ModuleRunStatus" [label="external enum|nox_core::module_runner::ModuleRunStatus", fillcolor="#81c169"]; // "enum" node
+    "nox_core::module_runner::run_module" [label="external fn|nox_core::module_runner::run_module", fillcolor="#81c169"]; // "fn" node
+    "nox_core::pipeline_v03::PipelineConfigV03" [label="external struct|nox_core::pipeline_v03::PipelineConfigV03", fillcolor="#81c169"]; // "struct" node
+    "nox_core::pipeline_v03::PipelineStep" [label="external struct|nox_core::pipeline_v03::PipelineStep", fillcolor="#81c169"]; // "struct" node
+    "nox_core::pipeline_v03::validate_v03" [label="external fn|nox_core::pipeline_v03::validate_v03", fillcolor="#81c169"]; // "fn" node
+    "nox_core::registry::ModuleRegistry" [label="external struct|nox_core::registry::ModuleRegistry", fillcolor="#81c169"]; // "struct" node
+    "nox_core::registry::load_registry" [label="external fn|nox_core::registry::load_registry", fillcolor="#81c169"]; // "fn" node
+    "nox_core::registry::resolve_pipeline_steps" [label="external fn|nox_core::registry::resolve_pipeline_steps", fillcolor="#81c169"]; // "fn" node
+    "nox_core::report::ReportErrorV04" [label="external struct|nox_core::report::ReportErrorV04", fillcolor="#81c169"]; // "struct" node
+    "nox_core::report::RunReportV04" [label="external struct|nox_core::report::RunReportV04", fillcolor="#81c169"]; // "struct" node
+    "nox_core::report::RunStatusV04" [label="external enum|nox_core::report::RunStatusV04", fillcolor="#81c169"]; // "enum" node
+    "nox_core::report::StepReportV04" [label="external struct|nox_core::report::StepReportV04", fillcolor="#81c169"]; // "struct" node
+    "nox_core::report::StepStatusV04" [label="external enum|nox_core::report::StepStatusV04", fillcolor="#81c169"]; // "enum" node
+    "nox_core::worktree::create_session_worktree" [label="external fn|nox_core::worktree::create_session_worktree", fillcolor="#81c169"]; // "fn" node
+    "nox_core::worktree::remove_session_worktree" [label="external fn|nox_core::worktree::remove_session_worktree", fillcolor="#81c169"]; // "fn" node
+    "nox_core::worktree::session_branch_exists" [label="external fn|nox_core::worktree::session_branch_exists", fillcolor="#81c169"]; // "fn" node
+    "nox_core::worktree::session_worktree_path" [label="external fn|nox_core::worktree::session_worktree_path", fillcolor="#81c169"]; // "fn" node
+    "noxd" [label="crate|noxd", fillcolor="#5397c8"]; // "crate" node
+    "noxd::main" [label="pub(crate) fn|noxd::main", fillcolor="#f8c04c"]; // "fn" node
+    "noxd::routes" [label="pub(crate) mod|noxd::routes", fillcolor="#f8c04c"]; // "mod" node
+    "noxd::routes::AppState" [label="pub struct|noxd::routes::AppState", fillcolor="#81c169"]; // "struct" node
+    "noxd::routes::RunLogsResponse" [label="pub struct|noxd::routes::RunLogsResponse", fillcolor="#81c169"]; // "struct" node
+    "noxd::routes::RunRequest" [label="pub struct|noxd::routes::RunRequest", fillcolor="#81c169"]; // "struct" node
+    "noxd::routes::RunResponse" [label="pub struct|noxd::routes::RunResponse", fillcolor="#81c169"]; // "struct" node
+    "noxd::routes::RunStatusResponse" [label="pub struct|noxd::routes::RunStatusResponse", fillcolor="#81c169"]; // "struct" node
+    "noxd::routes::StopResponse" [label="pub struct|noxd::routes::StopResponse", fillcolor="#81c169"]; // "struct" node
+    "noxd::routes::get_run" [label="pub async fn|noxd::routes::get_run", fillcolor="#81c169"]; // "async fn" node
+    "noxd::routes::get_run_diff" [label="pub async fn|noxd::routes::get_run_diff", fillcolor="#81c169"]; // "async fn" node
+    "noxd::routes::get_run_logs" [label="pub async fn|noxd::routes::get_run_logs", fillcolor="#81c169"]; // "async fn" node
+    "noxd::routes::post_run_stop" [label="pub async fn|noxd::routes::post_run_stop", fillcolor="#81c169"]; // "async fn" node
+    "noxd::routes::post_runs" [label="pub async fn|noxd::routes::post_runs", fillcolor="#81c169"]; // "async fn" node
+    "noxd::routes::run_state_to_string" [label="pub(self) fn|noxd::routes::run_state_to_string", fillcolor="#db5367"]; // "fn" node
+    "noxd::run_manager" [label="pub(crate) mod|noxd::run_manager", fillcolor="#f8c04c"]; // "mod" node
+    "noxd::run_manager::RunManager" [label="pub struct|noxd::run_manager::RunManager", fillcolor="#81c169"]; // "struct" node
+    "noxd::run_manager::RunManager::execute_pipeline" [label="pub(self) fn|noxd::run_manager::RunManager::execute_pipeline", fillcolor="#db5367"]; // "fn" node
+    "noxd::run_manager::RunManager::finish_if_running" [label="pub(self) fn|noxd::run_manager::RunManager::finish_if_running", fillcolor="#db5367"]; // "fn" node
+    "noxd::run_manager::RunManager::get_run" [label="pub fn|noxd::run_manager::RunManager::get_run", fillcolor="#81c169"]; // "fn" node
+    "noxd::run_manager::RunManager::new" [label="pub fn|noxd::run_manager::RunManager::new", fillcolor="#81c169"]; // "fn" node
+    "noxd::run_manager::RunManager::session_cleanup" [label="pub fn|noxd::run_manager::RunManager::session_cleanup", fillcolor="#81c169"]; // "fn" node
+    "noxd::run_manager::RunManager::session_create" [label="pub fn|noxd::run_manager::RunManager::session_create", fillcolor="#81c169"]; // "fn" node
+    "noxd::run_manager::RunManager::set_state" [label="pub(self) fn|noxd::run_manager::RunManager::set_state", fillcolor="#db5367"]; // "fn" node
+    "noxd::run_manager::RunManager::start_run" [label="pub fn|noxd::run_manager::RunManager::start_run", fillcolor="#81c169"]; // "fn" node
+    "noxd::run_manager::RunManager::stop_run" [label="pub fn|noxd::run_manager::RunManager::stop_run", fillcolor="#81c169"]; // "fn" node
+    "noxd::run_manager::RunState" [label="pub enum|noxd::run_manager::RunState", fillcolor="#81c169"]; // "enum" node
+    "noxd::run_manager::RunStatus" [label="pub struct|noxd::run_manager::RunStatus", fillcolor="#81c169"]; // "struct" node
+    "noxd::run_manager::SessionHookError" [label="pub struct|noxd::run_manager::SessionHookError", fillcolor="#81c169"]; // "struct" node
+    "noxd::run_manager::SessionHookError::new" [label="pub fn|noxd::run_manager::SessionHookError::new", fillcolor="#81c169"]; // "fn" node
+    "noxd::run_manager::SessionRequest" [label="pub struct|noxd::run_manager::SessionRequest", fillcolor="#81c169"]; // "struct" node
+    "noxd::run_manager::SessionResult" [label="pub struct|noxd::run_manager::SessionResult", fillcolor="#81c169"]; // "struct" node
+    "noxd::run_manager::StepResult" [label="pub struct|noxd::run_manager::StepResult", fillcolor="#81c169"]; // "struct" node
+    "noxd::run_manager::config_path_parent" [label="pub(self) fn|noxd::run_manager::config_path_parent", fillcolor="#db5367"]; // "fn" node
+    "noxd::run_manager::global_modules_root" [label="pub(self) fn|noxd::run_manager::global_modules_root", fillcolor="#db5367"]; // "fn" node
+    "noxd::run_manager::load_pipeline" [label="pub(self) fn|noxd::run_manager::load_pipeline", fillcolor="#db5367"]; // "fn" node
+    "noxd::run_manager::now_secs" [label="pub(self) fn|noxd::run_manager::now_secs", fillcolor="#db5367"]; // "fn" node
+    "noxd::run_manager::report_writer" [label="pub(self) mod|noxd::run_manager::report_writer", fillcolor="#db5367"]; // "mod" node
+    "noxd::run_manager::report_writer::ReportWriteError" [label="pub enum|noxd::run_manager::report_writer::ReportWriteError", fillcolor="#81c169"]; // "enum" node
+    "noxd::run_manager::report_writer::build_steps" [label="pub(self) fn|noxd::run_manager::report_writer::build_steps", fillcolor="#db5367"]; // "fn" node
+    "noxd::run_manager::report_writer::error_for_result" [label="pub(self) fn|noxd::run_manager::report_writer::error_for_result", fillcolor="#db5367"]; // "fn" node
+    "noxd::run_manager::report_writer::load_steps" [label="pub(self) fn|noxd::run_manager::report_writer::load_steps", fillcolor="#db5367"]; // "fn" node
+    "noxd::run_manager::report_writer::map_result_status" [label="pub(self) fn|noxd::run_manager::report_writer::map_result_status", fillcolor="#db5367"]; // "fn" node
+    "noxd::run_manager::report_writer::map_run_status" [label="pub(self) fn|noxd::run_manager::report_writer::map_run_status", fillcolor="#db5367"]; // "fn" node
+    "noxd::run_manager::report_writer::outputs_object" [label="pub(self) fn|noxd::run_manager::report_writer::outputs_object", fillcolor="#db5367"]; // "fn" node
+    "noxd::run_manager::report_writer::repo_root_from_config" [label="pub(self) fn|noxd::run_manager::report_writer::repo_root_from_config", fillcolor="#db5367"]; // "fn" node
+    "noxd::run_manager::report_writer::write_report_for_run" [label="pub fn|noxd::run_manager::report_writer::write_report_for_run", fillcolor="#81c169"]; // "fn" node
+    "noxd::run_manager::should_inject_failure_after_worktree" [label="pub(self) fn|noxd::run_manager::should_inject_failure_after_worktree", fillcolor="#db5367"]; // "fn" node
+    "noxd::run_manager::write_report_for_run" [label="pub(self) fn|noxd::run_manager::write_report_for_run", fillcolor="#db5367"]; // "fn" node
+    "serde_core::de::Deserialize" [label="external trait|serde_core::de::Deserialize", fillcolor="#81c169"]; // "trait" node
+    "serde_core::ser::Serialize" [label="external trait|serde_core::ser::Serialize", fillcolor="#81c169"]; // "trait" node
+    "serde_json::map::Map" [label="external struct|serde_json::map::Map", fillcolor="#81c169"]; // "struct" node
+    "serde_json::value::Value" [label="external enum|serde_json::value::Value", fillcolor="#81c169"]; // "enum" node
+    "str" [label="external builtin|str", fillcolor="#81c169"]; // "builtin" node
+    "tokio::net::tcp::listener::TcpListener" [label="external struct|tokio::net::tcp::listener::TcpListener", fillcolor="#81c169"]; // "struct" node
+    "tokio::runtime::builder::Builder" [label="external struct|tokio::runtime::builder::Builder", fillcolor="#81c169"]; // "struct" node
+    "tokio::runtime::task::join::JoinHandle" [label="external struct|tokio::runtime::task::join::JoinHandle", fillcolor="#81c169"]; // "struct" node
+    "uuid::Uuid" [label="external struct|uuid::Uuid", fillcolor="#81c169"]; // "struct" node
+
+    "noxd" -> "axum::routing::Router" [label="uses", color="#7f7f7f", style="dashed"] [constraint=false]; // "uses" edge
+    "noxd" -> "axum::routing::method_routing::get" [label="uses", color="#7f7f7f", style="dashed"] [constraint=false]; // "uses" edge
+    "noxd" -> "axum::routing::method_routing::post" [label="uses", color="#7f7f7f", style="dashed"] [constraint=false]; // "uses" edge
+    "noxd" -> "noxd::main" [label="owns", color="#000000", style="solid"] [constraint=true]; // "owns" edge
+    "noxd" -> "noxd::routes" [label="owns", color="#000000", style="solid"] [constraint=true]; // "owns" edge
+    "noxd" -> "noxd::run_manager" [label="owns", color="#000000", style="solid"] [constraint=true]; // "owns" edge
+    "noxd::main" -> "axum::routing::Router" [label="uses", color="#7f7f7f", style="dashed"] [constraint=false]; // "uses" edge
+    "noxd::main" -> "axum::routing::method_routing::MethodRouter" [label="uses", color="#7f7f7f", style="dashed"] [constraint=false]; // "uses" edge
+    "noxd::main" -> "axum::serve::Serve" [label="uses", color="#7f7f7f", style="dashed"] [constraint=false]; // "uses" edge
+    "noxd::main" -> "noxd::routes::AppState" [label="uses", color="#7f7f7f", style="dashed"] [constraint=false]; // "uses" edge
+    "noxd::main" -> "noxd::run_manager::RunManager" [label="uses", color="#7f7f7f", style="dashed"] [constraint=false]; // "uses" edge
+    "noxd::main" -> "str" [label="uses", color="#7f7f7f", style="dashed"] [constraint=false]; // "uses" edge
+    "noxd::main" -> "tokio::net::tcp::listener::TcpListener" [label="uses", color="#7f7f7f", style="dashed"] [constraint=false]; // "uses" edge
+    "noxd::main" -> "tokio::runtime::builder::Builder" [label="uses", color="#7f7f7f", style="dashed"] [constraint=false]; // "uses" edge
+    "noxd::routes" -> "axum::extract::path::Path" [label="uses", color="#7f7f7f", style="dashed"] [constraint=false]; // "uses" edge
+    "noxd::routes" -> "axum::extract::state::State" [label="uses", color="#7f7f7f", style="dashed"] [constraint=false]; // "uses" edge
+    "noxd::routes" -> "axum::json::Json" [label="uses", color="#7f7f7f", style="dashed"] [constraint=false]; // "uses" edge
+    "noxd::routes" -> "http::status::StatusCode" [label="uses", color="#7f7f7f", style="dashed"] [constraint=false]; // "uses" edge
+    "noxd::routes" -> "noxd::routes::AppState" [label="owns", color="#000000", style="solid"] [constraint=true]; // "owns" edge
+    "noxd::routes" -> "noxd::routes::RunLogsResponse" [label="owns", color="#000000", style="solid"] [constraint=true]; // "owns" edge
+    "noxd::routes" -> "noxd::routes::RunRequest" [label="owns", color="#000000", style="solid"] [constraint=true]; // "owns" edge
+    "noxd::routes" -> "noxd::routes::RunResponse" [label="owns", color="#000000", style="solid"] [constraint=true]; // "owns" edge
+    "noxd::routes" -> "noxd::routes::RunStatusResponse" [label="owns", color="#000000", style="solid"] [constraint=true]; // "owns" edge
+    "noxd::routes" -> "noxd::routes::StopResponse" [label="owns", color="#000000", style="solid"] [constraint=true]; // "owns" edge
+    "noxd::routes" -> "noxd::routes::get_run" [label="owns", color="#000000", style="solid"] [constraint=true]; // "owns" edge
+    "noxd::routes" -> "noxd::routes::get_run_diff" [label="owns", color="#000000", style="solid"] [constraint=true]; // "owns" edge
+    "noxd::routes" -> "noxd::routes::get_run_logs" [label="owns", color="#000000", style="solid"] [constraint=true]; // "owns" edge
+    "noxd::routes" -> "noxd::routes::post_run_stop" [label="owns", color="#000000", style="solid"] [constraint=true]; // "owns" edge
+    "noxd::routes" -> "noxd::routes::post_runs" [label="owns", color="#000000", style="solid"] [constraint=true]; // "owns" edge
+    "noxd::routes" -> "noxd::routes::run_state_to_string" [label="owns", color="#000000", style="solid"] [constraint=true]; // "owns" edge
+    "noxd::routes" -> "noxd::run_manager::RunManager" [label="uses", color="#7f7f7f", style="dashed"] [constraint=false]; // "uses" edge
+    "noxd::routes" -> "noxd::run_manager::RunState" [label="uses", color="#7f7f7f", style="dashed"] [constraint=false]; // "uses" edge
+    "noxd::routes" -> "serde_core::de::Deserialize" [label="uses", color="#7f7f7f", style="dashed"] [constraint=false]; // "uses" edge
+    "noxd::routes" -> "serde_core::ser::Serialize" [label="uses", color="#7f7f7f", style="dashed"] [constraint=false]; // "uses" edge
+    "noxd::routes::AppState" -> "noxd::run_manager::RunManager" [label="uses", color="#7f7f7f", style="dashed"] [constraint=false]; // "uses" edge
+    "noxd::routes::get_run" -> "axum::extract::path::Path" [label="uses", color="#7f7f7f", style="dashed"] [constraint=false]; // "uses" edge
+    "noxd::routes::get_run" -> "axum::extract::state::State" [label="uses", color="#7f7f7f", style="dashed"] [constraint=false]; // "uses" edge
+    "noxd::routes::get_run" -> "axum::json::Json" [label="uses", color="#7f7f7f", style="dashed"] [constraint=false]; // "uses" edge
+    "noxd::routes::get_run" -> "http::status::StatusCode" [label="uses", color="#7f7f7f", style="dashed"] [constraint=false]; // "uses" edge
+    "noxd::routes::get_run" -> "noxd::routes::AppState" [label="uses", color="#7f7f7f", style="dashed"] [constraint=false]; // "uses" edge
+    "noxd::routes::get_run" -> "noxd::routes::RunStatusResponse" [label="uses", color="#7f7f7f", style="dashed"] [constraint=false]; // "uses" edge
+    "noxd::routes::get_run" -> "noxd::run_manager::RunManager" [label="uses", color="#7f7f7f", style="dashed"] [constraint=false]; // "uses" edge
+    "noxd::routes::get_run" -> "noxd::run_manager::RunState" [label="uses", color="#7f7f7f", style="dashed"] [constraint=false]; // "uses" edge
+    "noxd::routes::get_run" -> "str" [label="uses", color="#7f7f7f", style="dashed"] [constraint=false]; // "uses" edge
+    "noxd::routes::get_run_diff" -> "axum::extract::path::Path" [label="uses", color="#7f7f7f", style="dashed"] [constraint=false]; // "uses" edge
+    "noxd::routes::get_run_diff" -> "http::status::StatusCode" [label="uses", color="#7f7f7f", style="dashed"] [constraint=false]; // "uses" edge
+    "noxd::routes::get_run_diff" -> "str" [label="uses", color="#7f7f7f", style="dashed"] [constraint=false]; // "uses" edge
+    "noxd::routes::get_run_logs" -> "axum::extract::path::Path" [label="uses", color="#7f7f7f", style="dashed"] [constraint=false]; // "uses" edge
+    "noxd::routes::get_run_logs" -> "axum::json::Json" [label="uses", color="#7f7f7f", style="dashed"] [constraint=false]; // "uses" edge
+    "noxd::routes::get_run_logs" -> "bool" [label="uses", color="#7f7f7f", style="dashed"] [constraint=false]; // "uses" edge
+    "noxd::routes::get_run_logs" -> "http::status::StatusCode" [label="uses", color="#7f7f7f", style="dashed"] [constraint=false]; // "uses" edge
+    "noxd::routes::get_run_logs" -> "noxd::routes::RunLogsResponse" [label="uses", color="#7f7f7f", style="dashed"] [constraint=false]; // "uses" edge
+    "noxd::routes::get_run_logs" -> "str" [label="uses", color="#7f7f7f", style="dashed"] [constraint=false]; // "uses" edge
+    "noxd::routes::post_run_stop" -> "axum::extract::path::Path" [label="uses", color="#7f7f7f", style="dashed"] [constraint=false]; // "uses" edge
+    "noxd::routes::post_run_stop" -> "axum::extract::state::State" [label="uses", color="#7f7f7f", style="dashed"] [constraint=false]; // "uses" edge
+    "noxd::routes::post_run_stop" -> "axum::json::Json" [label="uses", color="#7f7f7f", style="dashed"] [constraint=false]; // "uses" edge
+    "noxd::routes::post_run_stop" -> "http::status::StatusCode" [label="uses", color="#7f7f7f", style="dashed"] [constraint=false]; // "uses" edge
+    "noxd::routes::post_run_stop" -> "noxd::routes::AppState" [label="uses", color="#7f7f7f", style="dashed"] [constraint=false]; // "uses" edge
+    "noxd::routes::post_run_stop" -> "noxd::routes::StopResponse" [label="uses", color="#7f7f7f", style="dashed"] [constraint=false]; // "uses" edge
+    "noxd::routes::post_run_stop" -> "noxd::run_manager::RunManager" [label="uses", color="#7f7f7f", style="dashed"] [constraint=false]; // "uses" edge
+    "noxd::routes::post_run_stop" -> "noxd::run_manager::RunState" [label="uses", color="#7f7f7f", style="dashed"] [constraint=false]; // "uses" edge
+    "noxd::routes::post_run_stop" -> "str" [label="uses", color="#7f7f7f", style="dashed"] [constraint=false]; // "uses" edge
+    "noxd::routes::post_runs" -> "axum::extract::state::State" [label="uses", color="#7f7f7f", style="dashed"] [constraint=false]; // "uses" edge
+    "noxd::routes::post_runs" -> "axum::json::Json" [label="uses", color="#7f7f7f", style="dashed"] [constraint=false]; // "uses" edge
+    "noxd::routes::post_runs" -> "noxd::routes::AppState" [label="uses", color="#7f7f7f", style="dashed"] [constraint=false]; // "uses" edge
+    "noxd::routes::post_runs" -> "noxd::routes::RunRequest" [label="uses", color="#7f7f7f", style="dashed"] [constraint=false]; // "uses" edge
+    "noxd::routes::post_runs" -> "noxd::routes::RunResponse" [label="uses", color="#7f7f7f", style="dashed"] [constraint=false]; // "uses" edge
+    "noxd::routes::post_runs" -> "noxd::run_manager::RunManager" [label="uses", color="#7f7f7f", style="dashed"] [constraint=false]; // "uses" edge
+    "noxd::routes::run_state_to_string" -> "noxd::run_manager::RunState" [label="uses", color="#7f7f7f", style="dashed"] [constraint=false]; // "uses" edge
+    "noxd::routes::run_state_to_string" -> "str" [label="uses", color="#7f7f7f", style="dashed"] [constraint=false]; // "uses" edge
+    "noxd::run_manager" -> "nox_core::module_runner::ModuleRunResult" [label="uses", color="#7f7f7f", style="dashed"] [constraint=false]; // "uses" edge
+    "noxd::run_manager" -> "nox_core::module_runner::ModuleRunStatus" [label="uses", color="#7f7f7f", style="dashed"] [constraint=false]; // "uses" edge
+    "noxd::run_manager" -> "nox_core::module_runner::run_module" [label="uses", color="#7f7f7f", style="dashed"] [constraint=false]; // "uses" edge
+    "noxd::run_manager" -> "nox_core::pipeline_v03::PipelineConfigV03" [label="uses", color="#7f7f7f", style="dashed"] [constraint=false]; // "uses" edge
+    "noxd::run_manager" -> "nox_core::pipeline_v03::validate_v03" [label="uses", color="#7f7f7f", style="dashed"] [constraint=false]; // "uses" edge
+    "noxd::run_manager" -> "nox_core::registry::load_registry" [label="uses", color="#7f7f7f", style="dashed"] [constraint=false]; // "uses" edge
+    "noxd::run_manager" -> "nox_core::registry::resolve_pipeline_steps" [label="uses", color="#7f7f7f", style="dashed"] [constraint=false]; // "uses" edge
+    "noxd::run_manager" -> "nox_core::worktree::create_session_worktree" [label="uses", color="#7f7f7f", style="dashed"] [constraint=false]; // "uses" edge
+    "noxd::run_manager" -> "nox_core::worktree::remove_session_worktree" [label="uses", color="#7f7f7f", style="dashed"] [constraint=false]; // "uses" edge
+    "noxd::run_manager" -> "nox_core::worktree::session_branch_exists" [label="uses", color="#7f7f7f", style="dashed"] [constraint=false]; // "uses" edge
+    "noxd::run_manager" -> "nox_core::worktree::session_worktree_path" [label="uses", color="#7f7f7f", style="dashed"] [constraint=false]; // "uses" edge
+    "noxd::run_manager" -> "noxd::run_manager::RunManager" [label="owns", color="#000000", style="solid"] [constraint=true]; // "owns" edge
+    "noxd::run_manager" -> "noxd::run_manager::RunState" [label="owns", color="#000000", style="solid"] [constraint=true]; // "owns" edge
+    "noxd::run_manager" -> "noxd::run_manager::RunStatus" [label="owns", color="#000000", style="solid"] [constraint=true]; // "owns" edge
+    "noxd::run_manager" -> "noxd::run_manager::SessionHookError" [label="owns", color="#000000", style="solid"] [constraint=true]; // "owns" edge
+    "noxd::run_manager" -> "noxd::run_manager::SessionRequest" [label="owns", color="#000000", style="solid"] [constraint=true]; // "owns" edge
+    "noxd::run_manager" -> "noxd::run_manager::SessionResult" [label="owns", color="#000000", style="solid"] [constraint=true]; // "owns" edge
+    "noxd::run_manager" -> "noxd::run_manager::StepResult" [label="owns", color="#000000", style="solid"] [constraint=true]; // "owns" edge
+    "noxd::run_manager" -> "noxd::run_manager::config_path_parent" [label="owns", color="#000000", style="solid"] [constraint=true]; // "owns" edge
+    "noxd::run_manager" -> "noxd::run_manager::global_modules_root" [label="owns", color="#000000", style="solid"] [constraint=true]; // "owns" edge
+    "noxd::run_manager" -> "noxd::run_manager::load_pipeline" [label="owns", color="#000000", style="solid"] [constraint=true]; // "owns" edge
+    "noxd::run_manager" -> "noxd::run_manager::now_secs" [label="owns", color="#000000", style="solid"] [constraint=true]; // "owns" edge
+    "noxd::run_manager" -> "noxd::run_manager::report_writer" [label="owns", color="#000000", style="solid"] [constraint=true]; // "owns" edge
+    "noxd::run_manager" -> "noxd::run_manager::should_inject_failure_after_worktree" [label="owns", color="#000000", style="solid"] [constraint=true]; // "owns" edge
+    "noxd::run_manager" -> "noxd::run_manager::write_report_for_run" [label="owns", color="#000000", style="solid"] [constraint=true]; // "owns" edge
+    "noxd::run_manager" -> "serde_core::ser::Serialize" [label="uses", color="#7f7f7f", style="dashed"] [constraint=false]; // "uses" edge
+    "noxd::run_manager" -> "uuid::Uuid" [label="uses", color="#7f7f7f", style="dashed"] [constraint=false]; // "uses" edge
+    "noxd::run_manager::RunManager" -> "noxd::run_manager::RunManager::execute_pipeline" [label="owns", color="#000000", style="solid"] [constraint=true]; // "owns" edge
+    "noxd::run_manager::RunManager" -> "noxd::run_manager::RunManager::finish_if_running" [label="owns", color="#000000", style="solid"] [constraint=true]; // "owns" edge
+    "noxd::run_manager::RunManager" -> "noxd::run_manager::RunManager::get_run" [label="owns", color="#000000", style="solid"] [constraint=true]; // "owns" edge
+    "noxd::run_manager::RunManager" -> "noxd::run_manager::RunManager::new" [label="owns", color="#000000", style="solid"] [constraint=true]; // "owns" edge
+    "noxd::run_manager::RunManager" -> "noxd::run_manager::RunManager::session_cleanup" [label="owns", color="#000000", style="solid"] [constraint=true]; // "owns" edge
+    "noxd::run_manager::RunManager" -> "noxd::run_manager::RunManager::session_create" [label="owns", color="#000000", style="solid"] [constraint=true]; // "owns" edge
+    "noxd::run_manager::RunManager" -> "noxd::run_manager::RunManager::set_state" [label="owns", color="#000000", style="solid"] [constraint=true]; // "owns" edge
+    "noxd::run_manager::RunManager" -> "noxd::run_manager::RunManager::start_run" [label="owns", color="#000000", style="solid"] [constraint=true]; // "owns" edge
+    "noxd::run_manager::RunManager" -> "noxd::run_manager::RunManager::stop_run" [label="owns", color="#000000", style="solid"] [constraint=true]; // "owns" edge
+    "noxd::run_manager::RunManager::execute_pipeline" -> "bool" [label="uses", color="#7f7f7f", style="dashed"] [constraint=false]; // "uses" edge
+    "noxd::run_manager::RunManager::execute_pipeline" -> "nox_core::module_manifest::ModuleManifest" [label="uses", color="#7f7f7f", style="dashed"] [constraint=false]; // "uses" edge
+    "noxd::run_manager::RunManager::execute_pipeline" -> "nox_core::module_runner::ModuleRunResult" [label="uses", color="#7f7f7f", style="dashed"] [constraint=false]; // "uses" edge
+    "noxd::run_manager::RunManager::execute_pipeline" -> "nox_core::module_runner::ModuleRunStatus" [label="uses", color="#7f7f7f", style="dashed"] [constraint=false]; // "uses" edge
+    "noxd::run_manager::RunManager::execute_pipeline" -> "nox_core::pipeline_v03::PipelineStep" [label="uses", color="#7f7f7f", style="dashed"] [constraint=false]; // "uses" edge
+    "noxd::run_manager::RunManager::execute_pipeline" -> "nox_core::registry::ModuleRegistry" [label="uses", color="#7f7f7f", style="dashed"] [constraint=false]; // "uses" edge
+    "noxd::run_manager::RunManager::execute_pipeline" -> "noxd::run_manager::RunManager" [label="uses", color="#7f7f7f", style="dashed"] [constraint=false]; // "uses" edge
+    "noxd::run_manager::RunManager::execute_pipeline" -> "noxd::run_manager::RunState" [label="uses", color="#7f7f7f", style="dashed"] [constraint=false]; // "uses" edge
+    "noxd::run_manager::RunManager::execute_pipeline" -> "noxd::run_manager::StepResult" [label="uses", color="#7f7f7f", style="dashed"] [constraint=false]; // "uses" edge
+    "noxd::run_manager::RunManager::execute_pipeline" -> "serde_json::map::Map" [label="uses", color="#7f7f7f", style="dashed"] [constraint=false]; // "uses" edge
+    "noxd::run_manager::RunManager::execute_pipeline" -> "serde_json::value::Value" [label="uses", color="#7f7f7f", style="dashed"] [constraint=false]; // "uses" edge
+    "noxd::run_manager::RunManager::execute_pipeline" -> "str" [label="uses", color="#7f7f7f", style="dashed"] [constraint=false]; // "uses" edge
+    "noxd::run_manager::RunManager::finish_if_running" -> "bool" [label="uses", color="#7f7f7f", style="dashed"] [constraint=false]; // "uses" edge
+    "noxd::run_manager::RunManager::finish_if_running" -> "noxd::run_manager::RunManager" [label="uses", color="#7f7f7f", style="dashed"] [constraint=false]; // "uses" edge
+    "noxd::run_manager::RunManager::finish_if_running" -> "noxd::run_manager::RunState" [label="uses", color="#7f7f7f", style="dashed"] [constraint=false]; // "uses" edge
+    "noxd::run_manager::RunManager::finish_if_running" -> "noxd::run_manager::RunStatus" [label="uses", color="#7f7f7f", style="dashed"] [constraint=false]; // "uses" edge
+    "noxd::run_manager::RunManager::finish_if_running" -> "str" [label="uses", color="#7f7f7f", style="dashed"] [constraint=false]; // "uses" edge
+    "noxd::run_manager::RunManager::get_run" -> "noxd::run_manager::RunManager" [label="uses", color="#7f7f7f", style="dashed"] [constraint=false]; // "uses" edge
+    "noxd::run_manager::RunManager::get_run" -> "str" [label="uses", color="#7f7f7f", style="dashed"] [constraint=false]; // "uses" edge
+    "noxd::run_manager::RunManager::new" -> "noxd::run_manager::RunManager" [label="uses", color="#7f7f7f", style="dashed"] [constraint=false]; // "uses" edge
+    "noxd::run_manager::RunManager::session_cleanup" -> "bool" [label="uses", color="#7f7f7f", style="dashed"] [constraint=false]; // "uses" edge
+    "noxd::run_manager::RunManager::session_cleanup" -> "noxd::run_manager::RunManager" [label="uses", color="#7f7f7f", style="dashed"] [constraint=false]; // "uses" edge
+    "noxd::run_manager::RunManager::session_cleanup" -> "noxd::run_manager::SessionHookError" [label="uses", color="#7f7f7f", style="dashed"] [constraint=false]; // "uses" edge
+    "noxd::run_manager::RunManager::session_cleanup" -> "noxd::run_manager::SessionRequest" [label="uses", color="#7f7f7f", style="dashed"] [constraint=false]; // "uses" edge
+    "noxd::run_manager::RunManager::session_cleanup" -> "str" [label="uses", color="#7f7f7f", style="dashed"] [constraint=false]; // "uses" edge
+    "noxd::run_manager::RunManager::session_create" -> "bool" [label="uses", color="#7f7f7f", style="dashed"] [constraint=false]; // "uses" edge
+    "noxd::run_manager::RunManager::session_create" -> "noxd::run_manager::RunManager" [label="uses", color="#7f7f7f", style="dashed"] [constraint=false]; // "uses" edge
+    "noxd::run_manager::RunManager::session_create" -> "noxd::run_manager::SessionHookError" [label="uses", color="#7f7f7f", style="dashed"] [constraint=false]; // "uses" edge
+    "noxd::run_manager::RunManager::session_create" -> "noxd::run_manager::SessionRequest" [label="uses", color="#7f7f7f", style="dashed"] [constraint=false]; // "uses" edge
+    "noxd::run_manager::RunManager::session_create" -> "noxd::run_manager::SessionResult" [label="uses", color="#7f7f7f", style="dashed"] [constraint=false]; // "uses" edge
+    "noxd::run_manager::RunManager::session_create" -> "str" [label="uses", color="#7f7f7f", style="dashed"] [constraint=false]; // "uses" edge
+    "noxd::run_manager::RunManager::session_create" -> "uuid::Uuid" [label="uses", color="#7f7f7f", style="dashed"] [constraint=false]; // "uses" edge
+    "noxd::run_manager::RunManager::set_state" -> "bool" [label="uses", color="#7f7f7f", style="dashed"] [constraint=false]; // "uses" edge
+    "noxd::run_manager::RunManager::set_state" -> "noxd::run_manager::RunManager" [label="uses", color="#7f7f7f", style="dashed"] [constraint=false]; // "uses" edge
+    "noxd::run_manager::RunManager::set_state" -> "noxd::run_manager::RunState" [label="uses", color="#7f7f7f", style="dashed"] [constraint=false]; // "uses" edge
+    "noxd::run_manager::RunManager::set_state" -> "str" [label="uses", color="#7f7f7f", style="dashed"] [constraint=false]; // "uses" edge
+    "noxd::run_manager::RunManager::start_run" -> "noxd::run_manager::RunManager" [label="uses", color="#7f7f7f", style="dashed"] [constraint=false]; // "uses" edge
+    "noxd::run_manager::RunManager::start_run" -> "noxd::run_manager::RunState" [label="uses", color="#7f7f7f", style="dashed"] [constraint=false]; // "uses" edge
+    "noxd::run_manager::RunManager::start_run" -> "noxd::run_manager::RunStatus" [label="uses", color="#7f7f7f", style="dashed"] [constraint=false]; // "uses" edge
+    "noxd::run_manager::RunManager::start_run" -> "str" [label="uses", color="#7f7f7f", style="dashed"] [constraint=false]; // "uses" edge
+    "noxd::run_manager::RunManager::start_run" -> "tokio::runtime::task::join::JoinHandle" [label="uses", color="#7f7f7f", style="dashed"] [constraint=false]; // "uses" edge
+    "noxd::run_manager::RunManager::start_run" -> "uuid::Uuid" [label="uses", color="#7f7f7f", style="dashed"] [constraint=false]; // "uses" edge
+    "noxd::run_manager::RunManager::stop_run" -> "bool" [label="uses", color="#7f7f7f", style="dashed"] [constraint=false]; // "uses" edge
+    "noxd::run_manager::RunManager::stop_run" -> "noxd::run_manager::RunManager" [label="uses", color="#7f7f7f", style="dashed"] [constraint=false]; // "uses" edge
+    "noxd::run_manager::RunManager::stop_run" -> "noxd::run_manager::RunState" [label="uses", color="#7f7f7f", style="dashed"] [constraint=false]; // "uses" edge
+    "noxd::run_manager::RunManager::stop_run" -> "noxd::run_manager::RunStatus" [label="uses", color="#7f7f7f", style="dashed"] [constraint=false]; // "uses" edge
+    "noxd::run_manager::RunManager::stop_run" -> "str" [label="uses", color="#7f7f7f", style="dashed"] [constraint=false]; // "uses" edge
+    "noxd::run_manager::RunStatus" -> "noxd::run_manager::RunState" [label="uses", color="#7f7f7f", style="dashed"] [constraint=false]; // "uses" edge
+    "noxd::run_manager::SessionHookError" -> "noxd::run_manager::SessionHookError::new" [label="owns", color="#000000", style="solid"] [constraint=true]; // "owns" edge
+    "noxd::run_manager::SessionHookError::new" -> "noxd::run_manager::SessionHookError" [label="uses", color="#7f7f7f", style="dashed"] [constraint=false]; // "uses" edge
+    "noxd::run_manager::StepResult" -> "nox_core::module_runner::ModuleRunResult" [label="uses", color="#7f7f7f", style="dashed"] [constraint=false]; // "uses" edge
+    "noxd::run_manager::config_path_parent" -> "bool" [label="uses", color="#7f7f7f", style="dashed"] [constraint=false]; // "uses" edge
+    "noxd::run_manager::config_path_parent" -> "str" [label="uses", color="#7f7f7f", style="dashed"] [constraint=false]; // "uses" edge
+    "noxd::run_manager::global_modules_root" -> "bool" [label="uses", color="#7f7f7f", style="dashed"] [constraint=false]; // "uses" edge
+    "noxd::run_manager::global_modules_root" -> "str" [label="uses", color="#7f7f7f", style="dashed"] [constraint=false]; // "uses" edge
+    "noxd::run_manager::load_pipeline" -> "nox_core::pipeline_v03::PipelineConfigV03" [label="uses", color="#7f7f7f", style="dashed"] [constraint=false]; // "uses" edge
+    "noxd::run_manager::load_pipeline" -> "str" [label="uses", color="#7f7f7f", style="dashed"] [constraint=false]; // "uses" edge
+    "noxd::run_manager::now_secs" -> "str" [label="uses", color="#7f7f7f", style="dashed"] [constraint=false]; // "uses" edge
+    "noxd::run_manager::report_writer" -> "nox_core::report::ReportErrorV04" [label="uses", color="#7f7f7f", style="dashed"] [constraint=false]; // "uses" edge
+    "noxd::run_manager::report_writer" -> "nox_core::report::RunReportV04" [label="uses", color="#7f7f7f", style="dashed"] [constraint=false]; // "uses" edge
+    "noxd::run_manager::report_writer" -> "nox_core::report::RunStatusV04" [label="uses", color="#7f7f7f", style="dashed"] [constraint=false]; // "uses" edge
+    "noxd::run_manager::report_writer" -> "nox_core::report::StepReportV04" [label="uses", color="#7f7f7f", style="dashed"] [constraint=false]; // "uses" edge
+    "noxd::run_manager::report_writer" -> "nox_core::report::StepStatusV04" [label="uses", color="#7f7f7f", style="dashed"] [constraint=false]; // "uses" edge
+    "noxd::run_manager::report_writer" -> "noxd::run_manager::RunState" [label="uses", color="#7f7f7f", style="dashed"] [constraint=false]; // "uses" edge
+    "noxd::run_manager::report_writer" -> "noxd::run_manager::StepResult" [label="uses", color="#7f7f7f", style="dashed"] [constraint=false]; // "uses" edge
+    "noxd::run_manager::report_writer" -> "noxd::run_manager::report_writer::ReportWriteError" [label="owns", color="#000000", style="solid"] [constraint=true]; // "owns" edge
+    "noxd::run_manager::report_writer" -> "noxd::run_manager::report_writer::build_steps" [label="owns", color="#000000", style="solid"] [constraint=true]; // "owns" edge
+    "noxd::run_manager::report_writer" -> "noxd::run_manager::report_writer::error_for_result" [label="owns", color="#000000", style="solid"] [constraint=true]; // "owns" edge
+    "noxd::run_manager::report_writer" -> "noxd::run_manager::report_writer::load_steps" [label="owns", color="#000000", style="solid"] [constraint=true]; // "owns" edge
+    "noxd::run_manager::report_writer" -> "noxd::run_manager::report_writer::map_result_status" [label="owns", color="#000000", style="solid"] [constraint=true]; // "owns" edge
+    "noxd::run_manager::report_writer" -> "noxd::run_manager::report_writer::map_run_status" [label="owns", color="#000000", style="solid"] [constraint=true]; // "owns" edge
+    "noxd::run_manager::report_writer" -> "noxd::run_manager::report_writer::outputs_object" [label="owns", color="#000000", style="solid"] [constraint=true]; // "owns" edge
+    "noxd::run_manager::report_writer" -> "noxd::run_manager::report_writer::repo_root_from_config" [label="owns", color="#000000", style="solid"] [constraint=true]; // "owns" edge
+    "noxd::run_manager::report_writer" -> "noxd::run_manager::report_writer::write_report_for_run" [label="owns", color="#000000", style="solid"] [constraint=true]; // "owns" edge
+    "noxd::run_manager::report_writer::build_steps" -> "nox_core::module_runner::ModuleRunResult" [label="uses", color="#7f7f7f", style="dashed"] [constraint=false]; // "uses" edge
+    "noxd::run_manager::report_writer::build_steps" -> "nox_core::module_runner::ModuleRunStatus" [label="uses", color="#7f7f7f", style="dashed"] [constraint=false]; // "uses" edge
+    "noxd::run_manager::report_writer::build_steps" -> "nox_core::report::StepReportV04" [label="uses", color="#7f7f7f", style="dashed"] [constraint=false]; // "uses" edge
+    "noxd::run_manager::report_writer::build_steps" -> "nox_core::report::StepStatusV04" [label="uses", color="#7f7f7f", style="dashed"] [constraint=false]; // "uses" edge
+    "noxd::run_manager::report_writer::build_steps" -> "noxd::run_manager::StepResult" [label="uses", color="#7f7f7f", style="dashed"] [constraint=false]; // "uses" edge
+    "noxd::run_manager::report_writer::build_steps" -> "serde_json::map::Map" [label="uses", color="#7f7f7f", style="dashed"] [constraint=false]; // "uses" edge
+    "noxd::run_manager::report_writer::build_steps" -> "serde_json::value::Value" [label="uses", color="#7f7f7f", style="dashed"] [constraint=false]; // "uses" edge
+    "noxd::run_manager::report_writer::build_steps" -> "str" [label="uses", color="#7f7f7f", style="dashed"] [constraint=false]; // "uses" edge
+    "noxd::run_manager::report_writer::error_for_result" -> "bool" [label="uses", color="#7f7f7f", style="dashed"] [constraint=false]; // "uses" edge
+    "noxd::run_manager::report_writer::error_for_result" -> "nox_core::module_runner::ModuleRunResult" [label="uses", color="#7f7f7f", style="dashed"] [constraint=false]; // "uses" edge
+    "noxd::run_manager::report_writer::error_for_result" -> "nox_core::module_runner::ModuleRunStatus" [label="uses", color="#7f7f7f", style="dashed"] [constraint=false]; // "uses" edge
+    "noxd::run_manager::report_writer::error_for_result" -> "nox_core::report::ReportErrorV04" [label="uses", color="#7f7f7f", style="dashed"] [constraint=false]; // "uses" edge
+    "noxd::run_manager::report_writer::error_for_result" -> "str" [label="uses", color="#7f7f7f", style="dashed"] [constraint=false]; // "uses" edge
+    "noxd::run_manager::report_writer::load_steps" -> "nox_core::pipeline_v03::PipelineConfigV03" [label="uses", color="#7f7f7f", style="dashed"] [constraint=false]; // "uses" edge
+    "noxd::run_manager::report_writer::load_steps" -> "noxd::run_manager::report_writer::ReportWriteError" [label="uses", color="#7f7f7f", style="dashed"] [constraint=false]; // "uses" edge
+    "noxd::run_manager::report_writer::load_steps" -> "str" [label="uses", color="#7f7f7f", style="dashed"] [constraint=false]; // "uses" edge
+    "noxd::run_manager::report_writer::map_result_status" -> "nox_core::module_runner::ModuleRunStatus" [label="uses", color="#7f7f7f", style="dashed"] [constraint=false]; // "uses" edge
+    "noxd::run_manager::report_writer::map_result_status" -> "nox_core::report::StepStatusV04" [label="uses", color="#7f7f7f", style="dashed"] [constraint=false]; // "uses" edge
+    "noxd::run_manager::report_writer::map_run_status" -> "nox_core::report::RunStatusV04" [label="uses", color="#7f7f7f", style="dashed"] [constraint=false]; // "uses" edge
+    "noxd::run_manager::report_writer::map_run_status" -> "noxd::run_manager::RunState" [label="uses", color="#7f7f7f", style="dashed"] [constraint=false]; // "uses" edge
+    "noxd::run_manager::report_writer::outputs_object" -> "serde_json::map::Map" [label="uses", color="#7f7f7f", style="dashed"] [constraint=false]; // "uses" edge
+    "noxd::run_manager::report_writer::outputs_object" -> "serde_json::value::Value" [label="uses", color="#7f7f7f", style="dashed"] [constraint=false]; // "uses" edge
+    "noxd::run_manager::report_writer::repo_root_from_config" -> "bool" [label="uses", color="#7f7f7f", style="dashed"] [constraint=false]; // "uses" edge
+    "noxd::run_manager::report_writer::repo_root_from_config" -> "str" [label="uses", color="#7f7f7f", style="dashed"] [constraint=false]; // "uses" edge
+    "noxd::run_manager::report_writer::write_report_for_run" -> "nox_core::report::RunReportV04" [label="uses", color="#7f7f7f", style="dashed"] [constraint=false]; // "uses" edge
+    "noxd::run_manager::report_writer::write_report_for_run" -> "nox_core::report::RunStatusV04" [label="uses", color="#7f7f7f", style="dashed"] [constraint=false]; // "uses" edge
+    "noxd::run_manager::report_writer::write_report_for_run" -> "noxd::run_manager::RunState" [label="uses", color="#7f7f7f", style="dashed"] [constraint=false]; // "uses" edge
+    "noxd::run_manager::report_writer::write_report_for_run" -> "noxd::run_manager::StepResult" [label="uses", color="#7f7f7f", style="dashed"] [constraint=false]; // "uses" edge
+    "noxd::run_manager::report_writer::write_report_for_run" -> "str" [label="uses", color="#7f7f7f", style="dashed"] [constraint=false]; // "uses" edge
+    "noxd::run_manager::should_inject_failure_after_worktree" -> "bool" [label="uses", color="#7f7f7f", style="dashed"] [constraint=false]; // "uses" edge
+    "noxd::run_manager::write_report_for_run" -> "bool" [label="uses", color="#7f7f7f", style="dashed"] [constraint=false]; // "uses" edge
+    "noxd::run_manager::write_report_for_run" -> "noxd::run_manager::RunState" [label="uses", color="#7f7f7f", style="dashed"] [constraint=false]; // "uses" edge
+    "noxd::run_manager::write_report_for_run" -> "noxd::run_manager::RunStatus" [label="uses", color="#7f7f7f", style="dashed"] [constraint=false]; // "uses" edge
+    "noxd::run_manager::write_report_for_run" -> "noxd::run_manager::StepResult" [label="uses", color="#7f7f7f", style="dashed"] [constraint=false]; // "uses" edge
+    "noxd::run_manager::write_report_for_run" -> "str" [label="uses", color="#7f7f7f", style="dashed"] [constraint=false]; // "uses" edge
+
+}

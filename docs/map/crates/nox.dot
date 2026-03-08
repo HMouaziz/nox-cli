@@ -1,0 +1,116 @@
+digraph {
+
+    graph [
+        label="nox",
+        labelloc=t,
+
+        pad=0.4,
+
+        // Consider rendering the graph using a different layout algorithm, such as:
+        // [dot, neato, twopi, circo, fdp, sfdp]
+        layout=neato,
+        overlap=false,
+        splines="line",
+        rankdir=LR,
+
+        fontname="Helvetica", 
+        fontsize="36",
+    ];
+
+    node [
+        fontname="monospace",
+        fontsize="10",
+        shape="record",
+        style="filled",
+    ];
+
+    edge [
+        fontname="monospace",
+        fontsize="10",
+    ];
+
+    "bool" [label="external builtin|bool", fillcolor="#81c169"]; // "builtin" node
+    "clap_builder::derive::Parser" [label="external trait|clap_builder::derive::Parser", fillcolor="#81c169"]; // "trait" node
+    "clap_builder::derive::Subcommand" [label="external trait|clap_builder::derive::Subcommand", fillcolor="#81c169"]; // "trait" node
+    "nox" [label="crate|nox", fillcolor="#5397c8"]; // "crate" node
+    "nox::Cli" [label="pub(crate) struct|nox::Cli", fillcolor="#f8c04c"]; // "struct" node
+    "nox::Commands" [label="pub(crate) enum|nox::Commands", fillcolor="#f8c04c"]; // "enum" node
+    "nox::LogsResponse" [label="pub(crate) struct|nox::LogsResponse", fillcolor="#f8c04c"]; // "struct" node
+    "nox::RunRequest" [label="pub(crate) struct|nox::RunRequest", fillcolor="#f8c04c"]; // "struct" node
+    "nox::RunResponse" [label="pub(crate) struct|nox::RunResponse", fillcolor="#f8c04c"]; // "struct" node
+    "nox::StatusResponse" [label="pub(crate) struct|nox::StatusResponse", fillcolor="#f8c04c"]; // "struct" node
+    "nox::StopResponse" [label="pub(crate) struct|nox::StopResponse", fillcolor="#f8c04c"]; // "struct" node
+    "nox::daemon_url" [label="pub(crate) fn|nox::daemon_url", fillcolor="#f8c04c"]; // "fn" node
+    "nox::main" [label="pub(crate) fn|nox::main", fillcolor="#f8c04c"]; // "fn" node
+    "nox::pipeline" [label="pub(crate) mod|nox::pipeline", fillcolor="#f8c04c"]; // "mod" node
+    "nox::pipeline::LogsResponse" [label="pub(self) struct|nox::pipeline::LogsResponse", fillcolor="#db5367"]; // "struct" node
+    "nox::pipeline::PipelineCommands" [label="pub enum|nox::pipeline::PipelineCommands", fillcolor="#81c169"]; // "enum" node
+    "nox::pipeline::RunRequest" [label="pub(self) struct|nox::pipeline::RunRequest", fillcolor="#db5367"]; // "struct" node
+    "nox::pipeline::RunResponse" [label="pub(self) struct|nox::pipeline::RunResponse", fillcolor="#db5367"]; // "struct" node
+    "nox::pipeline::StatusResponse" [label="pub(self) struct|nox::pipeline::StatusResponse", fillcolor="#db5367"]; // "struct" node
+    "nox::pipeline::execute" [label="pub async fn|nox::pipeline::execute", fillcolor="#81c169"]; // "async fn" node
+    "nox::pipeline::validate_run_args" [label="pub(self) fn|nox::pipeline::validate_run_args", fillcolor="#db5367"]; // "fn" node
+    "nox::pipeline_template" [label="pub(crate) mod|nox::pipeline_template", fillcolor="#f8c04c"]; // "mod" node
+    "nox::pipeline_template::v03_template" [label="pub fn|nox::pipeline_template::v03_template", fillcolor="#81c169"]; // "fn" node
+    "reqwest::async_impl::client::Client" [label="external struct|reqwest::async_impl::client::Client", fillcolor="#81c169"]; // "struct" node
+    "reqwest::async_impl::request::RequestBuilder" [label="external struct|reqwest::async_impl::request::RequestBuilder", fillcolor="#81c169"]; // "struct" node
+    "serde_core::de::Deserialize" [label="external trait|serde_core::de::Deserialize", fillcolor="#81c169"]; // "trait" node
+    "serde_core::ser::Serialize" [label="external trait|serde_core::ser::Serialize", fillcolor="#81c169"]; // "trait" node
+    "str" [label="external builtin|str", fillcolor="#81c169"]; // "builtin" node
+    "tokio::runtime::builder::Builder" [label="external struct|tokio::runtime::builder::Builder", fillcolor="#81c169"]; // "struct" node
+
+    "nox" -> "clap_builder::derive::Parser" [label="uses", color="#7f7f7f", style="dashed"] [constraint=false]; // "uses" edge
+    "nox" -> "clap_builder::derive::Subcommand" [label="uses", color="#7f7f7f", style="dashed"] [constraint=false]; // "uses" edge
+    "nox" -> "nox::Cli" [label="owns", color="#000000", style="solid"] [constraint=true]; // "owns" edge
+    "nox" -> "nox::Commands" [label="owns", color="#000000", style="solid"] [constraint=true]; // "owns" edge
+    "nox" -> "nox::LogsResponse" [label="owns", color="#000000", style="solid"] [constraint=true]; // "owns" edge
+    "nox" -> "nox::RunRequest" [label="owns", color="#000000", style="solid"] [constraint=true]; // "owns" edge
+    "nox" -> "nox::RunResponse" [label="owns", color="#000000", style="solid"] [constraint=true]; // "owns" edge
+    "nox" -> "nox::StatusResponse" [label="owns", color="#000000", style="solid"] [constraint=true]; // "owns" edge
+    "nox" -> "nox::StopResponse" [label="owns", color="#000000", style="solid"] [constraint=true]; // "owns" edge
+    "nox" -> "nox::daemon_url" [label="owns", color="#000000", style="solid"] [constraint=true]; // "owns" edge
+    "nox" -> "nox::main" [label="owns", color="#000000", style="solid"] [constraint=true]; // "owns" edge
+    "nox" -> "nox::pipeline" [label="owns", color="#000000", style="solid"] [constraint=true]; // "owns" edge
+    "nox" -> "nox::pipeline_template" [label="owns", color="#000000", style="solid"] [constraint=true]; // "owns" edge
+    "nox" -> "reqwest::async_impl::client::Client" [label="uses", color="#7f7f7f", style="dashed"] [constraint=false]; // "uses" edge
+    "nox" -> "serde_core::de::Deserialize" [label="uses", color="#7f7f7f", style="dashed"] [constraint=false]; // "uses" edge
+    "nox" -> "serde_core::ser::Serialize" [label="uses", color="#7f7f7f", style="dashed"] [constraint=false]; // "uses" edge
+    "nox::Cli" -> "nox::Commands" [label="uses", color="#7f7f7f", style="dashed"] [constraint=false]; // "uses" edge
+    "nox::Commands" -> "nox::pipeline::PipelineCommands" [label="uses", color="#7f7f7f", style="dashed"] [constraint=false]; // "uses" edge
+    "nox::daemon_url" -> "str" [label="uses", color="#7f7f7f", style="dashed"] [constraint=false]; // "uses" edge
+    "nox::main" -> "nox::Commands" [label="uses", color="#7f7f7f", style="dashed"] [constraint=false]; // "uses" edge
+    "nox::main" -> "nox::LogsResponse" [label="uses", color="#7f7f7f", style="dashed"] [constraint=false]; // "uses" edge
+    "nox::main" -> "nox::RunRequest" [label="uses", color="#7f7f7f", style="dashed"] [constraint=false]; // "uses" edge
+    "nox::main" -> "nox::RunResponse" [label="uses", color="#7f7f7f", style="dashed"] [constraint=false]; // "uses" edge
+    "nox::main" -> "nox::StatusResponse" [label="uses", color="#7f7f7f", style="dashed"] [constraint=false]; // "uses" edge
+    "nox::main" -> "nox::StopResponse" [label="uses", color="#7f7f7f", style="dashed"] [constraint=false]; // "uses" edge
+    "nox::main" -> "nox::pipeline::PipelineCommands" [label="uses", color="#7f7f7f", style="dashed"] [constraint=false]; // "uses" edge
+    "nox::main" -> "reqwest::async_impl::client::Client" [label="uses", color="#7f7f7f", style="dashed"] [constraint=false]; // "uses" edge
+    "nox::main" -> "reqwest::async_impl::request::RequestBuilder" [label="uses", color="#7f7f7f", style="dashed"] [constraint=false]; // "uses" edge
+    "nox::main" -> "str" [label="uses", color="#7f7f7f", style="dashed"] [constraint=false]; // "uses" edge
+    "nox::main" -> "tokio::runtime::builder::Builder" [label="uses", color="#7f7f7f", style="dashed"] [constraint=false]; // "uses" edge
+    "nox::pipeline" -> "nox::pipeline::LogsResponse" [label="owns", color="#000000", style="solid"] [constraint=true]; // "owns" edge
+    "nox::pipeline" -> "nox::pipeline::PipelineCommands" [label="owns", color="#000000", style="solid"] [constraint=true]; // "owns" edge
+    "nox::pipeline" -> "nox::pipeline::RunRequest" [label="owns", color="#000000", style="solid"] [constraint=true]; // "owns" edge
+    "nox::pipeline" -> "nox::pipeline::RunResponse" [label="owns", color="#000000", style="solid"] [constraint=true]; // "owns" edge
+    "nox::pipeline" -> "nox::pipeline::StatusResponse" [label="owns", color="#000000", style="solid"] [constraint=true]; // "owns" edge
+    "nox::pipeline" -> "nox::pipeline::execute" [label="owns", color="#000000", style="solid"] [constraint=true]; // "owns" edge
+    "nox::pipeline" -> "nox::pipeline::validate_run_args" [label="owns", color="#000000", style="solid"] [constraint=true]; // "owns" edge
+    "nox::pipeline" -> "reqwest::async_impl::client::Client" [label="uses", color="#7f7f7f", style="dashed"] [constraint=false]; // "uses" edge
+    "nox::pipeline" -> "serde_core::de::Deserialize" [label="uses", color="#7f7f7f", style="dashed"] [constraint=false]; // "uses" edge
+    "nox::pipeline" -> "serde_core::ser::Serialize" [label="uses", color="#7f7f7f", style="dashed"] [constraint=false]; // "uses" edge
+    "nox::pipeline::execute" -> "bool" [label="uses", color="#7f7f7f", style="dashed"] [constraint=false]; // "uses" edge
+    "nox::pipeline::execute" -> "nox::pipeline::LogsResponse" [label="uses", color="#7f7f7f", style="dashed"] [constraint=false]; // "uses" edge
+    "nox::pipeline::execute" -> "nox::pipeline::PipelineCommands" [label="uses", color="#7f7f7f", style="dashed"] [constraint=false]; // "uses" edge
+    "nox::pipeline::execute" -> "nox::pipeline::RunRequest" [label="uses", color="#7f7f7f", style="dashed"] [constraint=false]; // "uses" edge
+    "nox::pipeline::execute" -> "nox::pipeline::RunResponse" [label="uses", color="#7f7f7f", style="dashed"] [constraint=false]; // "uses" edge
+    "nox::pipeline::execute" -> "nox::pipeline::StatusResponse" [label="uses", color="#7f7f7f", style="dashed"] [constraint=false]; // "uses" edge
+    "nox::pipeline::execute" -> "reqwest::async_impl::client::Client" [label="uses", color="#7f7f7f", style="dashed"] [constraint=false]; // "uses" edge
+    "nox::pipeline::execute" -> "reqwest::async_impl::request::RequestBuilder" [label="uses", color="#7f7f7f", style="dashed"] [constraint=false]; // "uses" edge
+    "nox::pipeline::execute" -> "str" [label="uses", color="#7f7f7f", style="dashed"] [constraint=false]; // "uses" edge
+    "nox::pipeline::validate_run_args" -> "bool" [label="uses", color="#7f7f7f", style="dashed"] [constraint=false]; // "uses" edge
+    "nox::pipeline::validate_run_args" -> "str" [label="uses", color="#7f7f7f", style="dashed"] [constraint=false]; // "uses" edge
+    "nox::pipeline_template" -> "nox::pipeline_template::v03_template" [label="owns", color="#000000", style="solid"] [constraint=true]; // "owns" edge
+    "nox::pipeline_template::v03_template" -> "str" [label="uses", color="#7f7f7f", style="dashed"] [constraint=false]; // "uses" edge
+
+}

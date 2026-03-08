@@ -1,0 +1,6 @@
+/.idea/
+/target/
+/.nox/
+/_vendor/
+**/*.rs.bk
+**/*.pdb

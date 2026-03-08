@@ -1,0 +1,657 @@
+digraph {
+
+    graph [
+        label="nox_core",
+        labelloc=t,
+
+        pad=0.4,
+
+        // Consider rendering the graph using a different layout algorithm, such as:
+        // [dot, neato, twopi, circo, fdp, sfdp]
+        layout=neato,
+        overlap=false,
+        splines="line",
+        rankdir=LR,
+
+        fontname="Helvetica", 
+        fontsize="36",
+    ];
+
+    node [
+        fontname="monospace",
+        fontsize="10",
+        shape="record",
+        style="filled",
+    ];
+
+    edge [
+        fontname="monospace",
+        fontsize="10",
+    ];
+
+    "bool" [label="external builtin|bool", fillcolor="#81c169"]; // "builtin" node
+    "char" [label="external builtin|char", fillcolor="#81c169"]; // "builtin" node
+    "chrono::datetime::DateTime" [label="external struct|chrono::datetime::DateTime", fillcolor="#81c169"]; // "struct" node
+    "chrono::offset::utc::Utc" [label="external struct|chrono::offset::utc::Utc", fillcolor="#81c169"]; // "struct" node
+    "i32" [label="external builtin|i32", fillcolor="#81c169"]; // "builtin" node
+    "i64" [label="external builtin|i64", fillcolor="#81c169"]; // "builtin" node
+    "nox_core" [label="crate|nox_core", fillcolor="#5397c8"]; // "crate" node
+    "nox_core::adapter" [label="pub mod|nox_core::adapter", fillcolor="#81c169"]; // "mod" node
+    "nox_core::adapter::SpecAdapter" [label="pub trait|nox_core::adapter::SpecAdapter", fillcolor="#81c169"]; // "trait" node
+    "nox_core::adapter::YamlSpecAdapter" [label="pub struct|nox_core::adapter::YamlSpecAdapter", fillcolor="#81c169"]; // "struct" node
+    "nox_core::adapter::YamlSpecAdapter::load" [label="pub(self) fn|nox_core::adapter::YamlSpecAdapter::load", fillcolor="#db5367"]; // "fn" node
+    "nox_core::allowlist" [label="pub mod|nox_core::allowlist", fillcolor="#81c169"]; // "mod" node
+    "nox_core::allowlist::Allowlist" [label="pub struct|nox_core::allowlist::Allowlist", fillcolor="#81c169"]; // "struct" node
+    "nox_core::allowlist::Allowlist::default" [label="pub fn|nox_core::allowlist::Allowlist::default", fillcolor="#81c169"]; // "fn" node
+    "nox_core::allowlist::Allowlist::from_rules" [label="pub fn|nox_core::allowlist::Allowlist::from_rules", fillcolor="#81c169"]; // "fn" node
+    "nox_core::allowlist::Allowlist::is_allowed" [label="pub fn|nox_core::allowlist::Allowlist::is_allowed", fillcolor="#81c169"]; // "fn" node
+    "nox_core::diff" [label="pub mod|nox_core::diff", fillcolor="#81c169"]; // "mod" node
+    "nox_core::diff::get_diff" [label="pub fn|nox_core::diff::get_diff", fillcolor="#81c169"]; // "fn" node
+    "nox_core::engine" [label="pub mod|nox_core::engine", fillcolor="#81c169"]; // "mod" node
+    "nox_core::engine::EngineError" [label="pub enum|nox_core::engine::EngineError", fillcolor="#81c169"]; // "enum" node
+    "nox_core::engine::ModuleExecutor" [label="pub trait|nox_core::engine::ModuleExecutor", fillcolor="#81c169"]; // "trait" node
+    "nox_core::engine::NoopModuleExecutor" [label="pub struct|nox_core::engine::NoopModuleExecutor", fillcolor="#81c169"]; // "struct" node
+    "nox_core::engine::NoopModuleExecutor::execute" [label="pub(self) fn|nox_core::engine::NoopModuleExecutor::execute", fillcolor="#db5367"]; // "fn" node
+    "nox_core::engine::build_tool_context_no_worktree" [label="pub fn|nox_core::engine::build_tool_context_no_worktree", fillcolor="#81c169"]; // "fn" node
+    "nox_core::engine::build_tool_context_with_worktree" [label="pub fn|nox_core::engine::build_tool_context_with_worktree", fillcolor="#81c169"]; // "fn" node
+    "nox_core::engine::execute_pipeline" [label="pub fn|nox_core::engine::execute_pipeline", fillcolor="#81c169"]; // "fn" node
+    "nox_core::engine::execute_plan" [label="pub fn|nox_core::engine::execute_plan", fillcolor="#81c169"]; // "fn" node
+    "nox_core::engine::validate_module_writes" [label="pub(self) fn|nox_core::engine::validate_module_writes", fillcolor="#db5367"]; // "fn" node
+    "nox_core::events" [label="pub mod|nox_core::events", fillcolor="#81c169"]; // "mod" node
+    "nox_core::events::Event" [label="pub struct|nox_core::events::Event", fillcolor="#81c169"]; // "struct" node
+    "nox_core::events::Event::append_to" [label="pub fn|nox_core::events::Event::append_to", fillcolor="#81c169"]; // "fn" node
+    "nox_core::events::Event::path_for_run" [label="pub fn|nox_core::events::Event::path_for_run", fillcolor="#81c169"]; // "fn" node
+    "nox_core::module" [label="pub mod|nox_core::module", fillcolor="#81c169"]; // "mod" node
+    "nox_core::module::ModuleError" [label="pub struct|nox_core::module::ModuleError", fillcolor="#81c169"]; // "struct" node
+    "nox_core::module::ModuleInput" [label="pub struct|nox_core::module::ModuleInput", fillcolor="#81c169"]; // "struct" node
+    "nox_core::module::ModuleResult" [label="pub struct|nox_core::module::ModuleResult", fillcolor="#81c169"]; // "struct" node
+    "nox_core::module::ModuleResults" [label="pub type|nox_core::module::ModuleResults", fillcolor="#81c169"]; // "type" node
+    "nox_core::module::ModuleStatus" [label="pub enum|nox_core::module::ModuleStatus", fillcolor="#81c169"]; // "enum" node
+    "nox_core::module_manifest" [label="pub mod|nox_core::module_manifest", fillcolor="#81c169"]; // "mod" node
+    "nox_core::module_manifest::ModuleManifest" [label="pub struct|nox_core::module_manifest::ModuleManifest", fillcolor="#81c169"]; // "struct" node
+    "nox_core::module_manifest::validate_manifest" [label="pub fn|nox_core::module_manifest::validate_manifest", fillcolor="#81c169"]; // "fn" node
+    "nox_core::module_runner" [label="pub mod|nox_core::module_runner", fillcolor="#81c169"]; // "mod" node
+    "nox_core::module_runner::ModuleRunResult" [label="pub struct|nox_core::module_runner::ModuleRunResult", fillcolor="#81c169"]; // "struct" node
+    "nox_core::module_runner::ModuleRunStatus" [label="pub enum|nox_core::module_runner::ModuleRunStatus", fillcolor="#81c169"]; // "enum" node
+    "nox_core::module_runner::run_module" [label="pub fn|nox_core::module_runner::run_module", fillcolor="#81c169"]; // "fn" node
+    "nox_core::module_runner::run_protocol" [label="pub(self) fn|nox_core::module_runner::run_protocol", fillcolor="#db5367"]; // "fn" node
+    "nox_core::module_runner::run_shell" [label="pub(self) fn|nox_core::module_runner::run_shell", fillcolor="#db5367"]; // "fn" node
+    "nox_core::modules" [label="pub mod|nox_core::modules", fillcolor="#81c169"]; // "mod" node
+    "nox_core::modules::print" [label="pub mod|nox_core::modules::print", fillcolor="#81c169"]; // "mod" node
+    "nox_core::modules::print::execute" [label="pub fn|nox_core::modules::print::execute", fillcolor="#81c169"]; // "fn" node
+    "nox_core::modules::rules_load" [label="pub mod|nox_core::modules::rules_load", fillcolor="#81c169"]; // "mod" node
+    "nox_core::modules::rules_load::execute" [label="pub fn|nox_core::modules::rules_load::execute", fillcolor="#81c169"]; // "fn" node
+    "nox_core::modules::time" [label="pub mod|nox_core::modules::time", fillcolor="#81c169"]; // "mod" node
+    "nox_core::modules::time::execute" [label="pub fn|nox_core::modules::time::execute", fillcolor="#81c169"]; // "fn" node
+    "nox_core::path_guard" [label="pub mod|nox_core::path_guard", fillcolor="#81c169"]; // "mod" node
+    "nox_core::path_guard::PathGuardError" [label="pub struct|nox_core::path_guard::PathGuardError", fillcolor="#81c169"]; // "struct" node
+    "nox_core::path_guard::validate_relative" [label="pub fn|nox_core::path_guard::validate_relative", fillcolor="#81c169"]; // "fn" node
+    "nox_core::pipeline" [label="pub mod|nox_core::pipeline", fillcolor="#81c169"]; // "mod" node
+    "nox_core::pipeline::PipelineConfig" [label="pub struct|nox_core::pipeline::PipelineConfig", fillcolor="#81c169"]; // "struct" node
+    "nox_core::pipeline::PipelineConfigError" [label="pub enum|nox_core::pipeline::PipelineConfigError", fillcolor="#81c169"]; // "enum" node
+    "nox_core::pipeline::PipelineModule" [label="pub struct|nox_core::pipeline::PipelineModule", fillcolor="#81c169"]; // "struct" node
+    "nox_core::pipeline::load_from_path" [label="pub fn|nox_core::pipeline::load_from_path", fillcolor="#81c169"]; // "fn" node
+    "nox_core::pipeline::load_from_str" [label="pub fn|nox_core::pipeline::load_from_str", fillcolor="#81c169"]; // "fn" node
+    "nox_core::pipeline::validate_module_kinds" [label="pub(self) fn|nox_core::pipeline::validate_module_kinds", fillcolor="#db5367"]; // "fn" node
+    "nox_core::pipeline_v03" [label="pub mod|nox_core::pipeline_v03", fillcolor="#81c169"]; // "mod" node
+    "nox_core::pipeline_v03::PipelineConfigV03" [label="pub struct|nox_core::pipeline_v03::PipelineConfigV03", fillcolor="#81c169"]; // "struct" node
+    "nox_core::pipeline_v03::PipelineContext" [label="pub struct|nox_core::pipeline_v03::PipelineContext", fillcolor="#81c169"]; // "struct" node
+    "nox_core::pipeline_v03::PipelineStep" [label="pub struct|nox_core::pipeline_v03::PipelineStep", fillcolor="#81c169"]; // "struct" node
+    "nox_core::pipeline_v03::validate_v03" [label="pub fn|nox_core::pipeline_v03::validate_v03", fillcolor="#81c169"]; // "fn" node
+    "nox_core::process" [label="pub mod|nox_core::process", fillcolor="#81c169"]; // "mod" node
+    "nox_core::process::DefaultProcessBuilder" [label="pub struct|nox_core::process::DefaultProcessBuilder", fillcolor="#81c169"]; // "struct" node
+    "nox_core::process::DefaultProcessBuilder::build" [label="pub(self) fn|nox_core::process::DefaultProcessBuilder::build", fillcolor="#db5367"]; // "fn" node
+    "nox_core::process::ProcessBuilder" [label="pub trait|nox_core::process::ProcessBuilder", fillcolor="#81c169"]; // "trait" node
+    "nox_core::process::ProcessPlan" [label="pub struct|nox_core::process::ProcessPlan", fillcolor="#81c169"]; // "struct" node
+    "nox_core::process::ToolNode" [label="pub struct|nox_core::process::ToolNode", fillcolor="#81c169"]; // "struct" node
+    "nox_core::registry" [label="pub mod|nox_core::registry", fillcolor="#81c169"]; // "mod" node
+    "nox_core::registry::ModuleEntry" [label="pub struct|nox_core::registry::ModuleEntry", fillcolor="#81c169"]; // "struct" node
+    "nox_core::registry::ModuleRegistry" [label="pub struct|nox_core::registry::ModuleRegistry", fillcolor="#81c169"]; // "struct" node
+    "nox_core::registry::RegistryError" [label="pub struct|nox_core::registry::RegistryError", fillcolor="#81c169"]; // "struct" node
+    "nox_core::registry::RegistryError::new" [label="pub(self) fn|nox_core::registry::RegistryError::new", fillcolor="#db5367"]; // "fn" node
+    "nox_core::registry::load_registry" [label="pub fn|nox_core::registry::load_registry", fillcolor="#81c169"]; // "fn" node
+    "nox_core::registry::resolve_pipeline_steps" [label="pub fn|nox_core::registry::resolve_pipeline_steps", fillcolor="#81c169"]; // "fn" node
+    "nox_core::report" [label="pub mod|nox_core::report", fillcolor="#81c169"]; // "mod" node
+    "nox_core::report::ReportErrorV03" [label="pub struct|nox_core::report::ReportErrorV03", fillcolor="#81c169"]; // "struct" node
+    "nox_core::report::ReportErrorV04" [label="pub struct|nox_core::report::ReportErrorV04", fillcolor="#81c169"]; // "struct" node
+    "nox_core::report::RunReport" [label="pub struct|nox_core::report::RunReport", fillcolor="#81c169"]; // "struct" node
+    "nox_core::report::RunReport::new" [label="pub fn|nox_core::report::RunReport::new", fillcolor="#81c169"]; // "fn" node
+    "nox_core::report::RunReport::path_for_run" [label="pub fn|nox_core::report::RunReport::path_for_run", fillcolor="#81c169"]; // "fn" node
+    "nox_core::report::RunReport::write_to" [label="pub fn|nox_core::report::RunReport::write_to", fillcolor="#81c169"]; // "fn" node
+    "nox_core::report::RunReportV03" [label="pub struct|nox_core::report::RunReportV03", fillcolor="#81c169"]; // "struct" node
+    "nox_core::report::RunReportV03::path_for_run" [label="pub fn|nox_core::report::RunReportV03::path_for_run", fillcolor="#81c169"]; // "fn" node
+    "nox_core::report::RunReportV03::write_to" [label="pub fn|nox_core::report::RunReportV03::write_to", fillcolor="#81c169"]; // "fn" node
+    "nox_core::report::RunReportV04" [label="pub struct|nox_core::report::RunReportV04", fillcolor="#81c169"]; // "struct" node
+    "nox_core::report::RunReportV04::path_for_run" [label="pub fn|nox_core::report::RunReportV04::path_for_run", fillcolor="#81c169"]; // "fn" node
+    "nox_core::report::RunReportV04::write_to" [label="pub fn|nox_core::report::RunReportV04::write_to", fillcolor="#81c169"]; // "fn" node
+    "nox_core::report::RunStatus" [label="pub enum|nox_core::report::RunStatus", fillcolor="#81c169"]; // "enum" node
+    "nox_core::report::RunStatusV03" [label="pub enum|nox_core::report::RunStatusV03", fillcolor="#81c169"]; // "enum" node
+    "nox_core::report::RunStatusV04" [label="pub enum|nox_core::report::RunStatusV04", fillcolor="#81c169"]; // "enum" node
+    "nox_core::report::StepReportV03" [label="pub struct|nox_core::report::StepReportV03", fillcolor="#81c169"]; // "struct" node
+    "nox_core::report::StepReportV04" [label="pub struct|nox_core::report::StepReportV04", fillcolor="#81c169"]; // "struct" node
+    "nox_core::report::StepStatusV03" [label="pub enum|nox_core::report::StepStatusV03", fillcolor="#81c169"]; // "enum" node
+    "nox_core::report::StepStatusV04" [label="pub enum|nox_core::report::StepStatusV04", fillcolor="#81c169"]; // "enum" node
+    "nox_core::rules" [label="pub mod|nox_core::rules", fillcolor="#81c169"]; // "mod" node
+    "nox_core::rules::RulesContext" [label="pub struct|nox_core::rules::RulesContext", fillcolor="#81c169"]; // "struct" node
+    "nox_core::rules::RulesContext::to_value" [label="pub fn|nox_core::rules::RulesContext::to_value", fillcolor="#81c169"]; // "fn" node
+    "nox_core::rules::is_path_allowed" [label="pub fn|nox_core::rules::is_path_allowed", fillcolor="#81c169"]; // "fn" node
+    "nox_core::rules::matches_any" [label="pub(self) fn|nox_core::rules::matches_any", fillcolor="#db5367"]; // "fn" node
+    "nox_core::rules::matches_pattern" [label="pub(self) fn|nox_core::rules::matches_pattern", fillcolor="#db5367"]; // "fn" node
+    "nox_core::rules::parse_rules" [label="pub fn|nox_core::rules::parse_rules", fillcolor="#81c169"]; // "fn" node
+    "nox_core::rules::split_list" [label="pub(self) fn|nox_core::rules::split_list", fillcolor="#db5367"]; // "fn" node
+    "nox_core::runner" [label="pub mod|nox_core::runner", fillcolor="#81c169"]; // "mod" node
+    "nox_core::runner::RunnerError" [label="pub struct|nox_core::runner::RunnerError", fillcolor="#81c169"]; // "struct" node
+    "nox_core::runner::RunnerError::new" [label="pub fn|nox_core::runner::RunnerError::new", fillcolor="#81c169"]; // "fn" node
+    "nox_core::runner::RunnerErrorKind" [label="pub enum|nox_core::runner::RunnerErrorKind", fillcolor="#81c169"]; // "enum" node
+    "nox_core::runner::run_command" [label="pub fn|nox_core::runner::run_command", fillcolor="#81c169"]; // "fn" node
+    "nox_core::runner::run_command_and_log" [label="pub fn|nox_core::runner::run_command_and_log", fillcolor="#81c169"]; // "fn" node
+    "nox_core::runner::run_command_and_log_with_timeout" [label="pub fn|nox_core::runner::run_command_and_log_with_timeout", fillcolor="#81c169"]; // "fn" node
+    "nox_core::spec" [label="pub mod|nox_core::spec", fillcolor="#81c169"]; // "mod" node
+    "nox_core::spec::Repo" [label="pub struct|nox_core::spec::Repo", fillcolor="#81c169"]; // "struct" node
+    "nox_core::spec::Spec" [label="pub struct|nox_core::spec::Spec", fillcolor="#81c169"]; // "struct" node
+    "nox_core::spec::Step" [label="pub struct|nox_core::spec::Step", fillcolor="#81c169"]; // "struct" node
+    "nox_core::spec::Workspace" [label="pub struct|nox_core::spec::Workspace", fillcolor="#81c169"]; // "struct" node
+    "nox_core::spec::load_spec_from_path" [label="pub fn|nox_core::spec::load_spec_from_path", fillcolor="#81c169"]; // "fn" node
+    "nox_core::spec::validate_spec" [label="pub fn|nox_core::spec::validate_spec", fillcolor="#81c169"]; // "fn" node
+    "nox_core::spec::validate_step" [label="pub(self) fn|nox_core::spec::validate_step", fillcolor="#db5367"]; // "fn" node
+    "nox_core::spec_error" [label="pub mod|nox_core::spec_error", fillcolor="#81c169"]; // "mod" node
+    "nox_core::spec_error::SpecError" [label="pub struct|nox_core::spec_error::SpecError", fillcolor="#81c169"]; // "struct" node
+    "nox_core::spec_error::SpecError::new" [label="pub fn|nox_core::spec_error::SpecError::new", fillcolor="#81c169"]; // "fn" node
+    "nox_core::spec_error::SpecErrorCode" [label="pub enum|nox_core::spec_error::SpecErrorCode", fillcolor="#81c169"]; // "enum" node
+    "nox_core::state" [label="pub mod|nox_core::state", fillcolor="#81c169"]; // "mod" node
+    "nox_core::state::RunState" [label="pub struct|nox_core::state::RunState", fillcolor="#81c169"]; // "struct" node
+    "nox_core::state::RunState::path_for_run" [label="pub fn|nox_core::state::RunState::path_for_run", fillcolor="#81c169"]; // "fn" node
+    "nox_core::state::RunState::read_from" [label="pub fn|nox_core::state::RunState::read_from", fillcolor="#81c169"]; // "fn" node
+    "nox_core::state::RunState::write_to" [label="pub fn|nox_core::state::RunState::write_to", fillcolor="#81c169"]; // "fn" node
+    "nox_core::tool" [label="pub mod|nox_core::tool", fillcolor="#81c169"]; // "mod" node
+    "nox_core::tool::ToolContext" [label="pub struct|nox_core::tool::ToolContext", fillcolor="#81c169"]; // "struct" node
+    "nox_core::worktree" [label="pub mod|nox_core::worktree", fillcolor="#81c169"]; // "mod" node
+    "nox_core::worktree::Worktree" [label="pub struct|nox_core::worktree::Worktree", fillcolor="#81c169"]; // "struct" node
+    "nox_core::worktree::WorktreeError" [label="pub struct|nox_core::worktree::WorktreeError", fillcolor="#81c169"]; // "struct" node
+    "nox_core::worktree::WorktreeError::new" [label="pub fn|nox_core::worktree::WorktreeError::new", fillcolor="#81c169"]; // "fn" node
+    "nox_core::worktree::WorktreeExecutionLog" [label="pub struct|nox_core::worktree::WorktreeExecutionLog", fillcolor="#81c169"]; // "struct" node
+    "nox_core::worktree::copy_if_needed" [label="pub(self) fn|nox_core::worktree::copy_if_needed", fillcolor="#db5367"]; // "fn" node
+    "nox_core::worktree::create_session_worktree" [label="pub fn|nox_core::worktree::create_session_worktree", fillcolor="#81c169"]; // "fn" node
+    "nox_core::worktree::create_worktree" [label="pub fn|nox_core::worktree::create_worktree", fillcolor="#81c169"]; // "fn" node
+    "nox_core::worktree::execute_worktree_ops" [label="pub fn|nox_core::worktree::execute_worktree_ops", fillcolor="#81c169"]; // "fn" node
+    "nox_core::worktree::link_if_needed" [label="pub(self) fn|nox_core::worktree::link_if_needed", fillcolor="#db5367"]; // "fn" node
+    "nox_core::worktree::normalize_target_path" [label="pub(self) fn|nox_core::worktree::normalize_target_path", fillcolor="#db5367"]; // "fn" node
+    "nox_core::worktree::remove_session_worktree" [label="pub fn|nox_core::worktree::remove_session_worktree", fillcolor="#81c169"]; // "fn" node
+    "nox_core::worktree::session_branch_exists" [label="pub fn|nox_core::worktree::session_branch_exists", fillcolor="#81c169"]; // "fn" node
+    "nox_core::worktree::session_branch_name" [label="pub fn|nox_core::worktree::session_branch_name", fillcolor="#81c169"]; // "fn" node
+    "nox_core::worktree::session_worktree_path" [label="pub fn|nox_core::worktree::session_worktree_path", fillcolor="#81c169"]; // "fn" node
+    "nox_core::worktree::worktree_hooks" [label="pub(self) mod|nox_core::worktree::worktree_hooks", fillcolor="#db5367"]; // "mod" node
+    "nox_core::worktree::worktree_hooks::WorktreeHookRequest" [label="pub struct|nox_core::worktree::worktree_hooks::WorktreeHookRequest", fillcolor="#81c169"]; // "struct" node
+    "nox_core::worktree::worktree_hooks::WorktreeOp" [label="pub enum|nox_core::worktree::worktree_hooks::WorktreeOp", fillcolor="#81c169"]; // "enum" node
+    "serde_core::de::Deserialize" [label="external trait|serde_core::de::Deserialize", fillcolor="#81c169"]; // "trait" node
+    "serde_core::ser::Serialize" [label="external trait|serde_core::ser::Serialize", fillcolor="#81c169"]; // "trait" node
+    "serde_json::map::Map" [label="external struct|serde_json::map::Map", fillcolor="#81c169"]; // "struct" node
+    "serde_json::value::Value" [label="external enum|serde_json::value::Value", fillcolor="#81c169"]; // "enum" node
+    "serde_yaml::error::Error" [label="external struct|serde_yaml::error::Error", fillcolor="#81c169"]; // "struct" node
+    "str" [label="external builtin|str", fillcolor="#81c169"]; // "builtin" node
+    "u8" [label="external builtin|u8", fillcolor="#81c169"]; // "builtin" node
+    "usize" [label="external builtin|usize", fillcolor="#81c169"]; // "builtin" node
+
+    "nox_core" -> "nox_core::adapter" [label="owns", color="#000000", style="solid"] [constraint=true]; // "owns" edge
+    "nox_core" -> "nox_core::allowlist" [label="owns", color="#000000", style="solid"] [constraint=true]; // "owns" edge
+    "nox_core" -> "nox_core::diff" [label="owns", color="#000000", style="solid"] [constraint=true]; // "owns" edge
+    "nox_core" -> "nox_core::engine" [label="owns", color="#000000", style="solid"] [constraint=true]; // "owns" edge
+    "nox_core" -> "nox_core::events" [label="owns", color="#000000", style="solid"] [constraint=true]; // "owns" edge
+    "nox_core" -> "nox_core::module" [label="owns", color="#000000", style="solid"] [constraint=true]; // "owns" edge
+    "nox_core" -> "nox_core::module_manifest" [label="owns", color="#000000", style="solid"] [constraint=true]; // "owns" edge
+    "nox_core" -> "nox_core::module_runner" [label="owns", color="#000000", style="solid"] [constraint=true]; // "owns" edge
+    "nox_core" -> "nox_core::modules" [label="owns", color="#000000", style="solid"] [constraint=true]; // "owns" edge
+    "nox_core" -> "nox_core::path_guard" [label="owns", color="#000000", style="solid"] [constraint=true]; // "owns" edge
+    "nox_core" -> "nox_core::pipeline" [label="owns", color="#000000", style="solid"] [constraint=true]; // "owns" edge
+    "nox_core" -> "nox_core::pipeline_v03" [label="owns", color="#000000", style="solid"] [constraint=true]; // "owns" edge
+    "nox_core" -> "nox_core::process" [label="owns", color="#000000", style="solid"] [constraint=true]; // "owns" edge
+    "nox_core" -> "nox_core::registry" [label="owns", color="#000000", style="solid"] [constraint=true]; // "owns" edge
+    "nox_core" -> "nox_core::report" [label="owns", color="#000000", style="solid"] [constraint=true]; // "owns" edge
+    "nox_core" -> "nox_core::rules" [label="owns", color="#000000", style="solid"] [constraint=true]; // "owns" edge
+    "nox_core" -> "nox_core::runner" [label="owns", color="#000000", style="solid"] [constraint=true]; // "owns" edge
+    "nox_core" -> "nox_core::spec" [label="owns", color="#000000", style="solid"] [constraint=true]; // "owns" edge
+    "nox_core" -> "nox_core::spec_error" [label="owns", color="#000000", style="solid"] [constraint=true]; // "owns" edge
+    "nox_core" -> "nox_core::state" [label="owns", color="#000000", style="solid"] [constraint=true]; // "owns" edge
+    "nox_core" -> "nox_core::tool" [label="owns", color="#000000", style="solid"] [constraint=true]; // "owns" edge
+    "nox_core" -> "nox_core::worktree" [label="owns", color="#000000", style="solid"] [constraint=true]; // "owns" edge
+    "nox_core::adapter" -> "nox_core::adapter::SpecAdapter" [label="owns", color="#000000", style="solid"] [constraint=true]; // "owns" edge
+    "nox_core::adapter" -> "nox_core::adapter::YamlSpecAdapter" [label="owns", color="#000000", style="solid"] [constraint=true]; // "owns" edge
+    "nox_core::adapter" -> "nox_core::spec::Spec" [label="uses", color="#7f7f7f", style="dashed"] [constraint=false]; // "uses" edge
+    "nox_core::adapter" -> "nox_core::spec_error::SpecError" [label="uses", color="#7f7f7f", style="dashed"] [constraint=false]; // "uses" edge
+    "nox_core::adapter::YamlSpecAdapter" -> "nox_core::adapter::YamlSpecAdapter::load" [label="owns", color="#000000", style="solid"] [constraint=true]; // "owns" edge
+    "nox_core::adapter::YamlSpecAdapter::load" -> "nox_core::adapter::YamlSpecAdapter" [label="uses", color="#7f7f7f", style="dashed"] [constraint=false]; // "uses" edge
+    "nox_core::adapter::YamlSpecAdapter::load" -> "nox_core::spec::Spec" [label="uses", color="#7f7f7f", style="dashed"] [constraint=false]; // "uses" edge
+    "nox_core::adapter::YamlSpecAdapter::load" -> "nox_core::spec_error::SpecError" [label="uses", color="#7f7f7f", style="dashed"] [constraint=false]; // "uses" edge
+    "nox_core::adapter::YamlSpecAdapter::load" -> "nox_core::spec_error::SpecErrorCode" [label="uses", color="#7f7f7f", style="dashed"] [constraint=false]; // "uses" edge
+    "nox_core::adapter::YamlSpecAdapter::load" -> "str" [label="uses", color="#7f7f7f", style="dashed"] [constraint=false]; // "uses" edge
+    "nox_core::allowlist" -> "nox_core::allowlist::Allowlist" [label="owns", color="#000000", style="solid"] [constraint=true]; // "owns" edge
+    "nox_core::allowlist::Allowlist" -> "nox_core::allowlist::Allowlist::default" [label="owns", color="#000000", style="solid"] [constraint=true]; // "owns" edge
+    "nox_core::allowlist::Allowlist" -> "nox_core::allowlist::Allowlist::from_rules" [label="owns", color="#000000", style="solid"] [constraint=true]; // "owns" edge
+    "nox_core::allowlist::Allowlist" -> "nox_core::allowlist::Allowlist::is_allowed" [label="owns", color="#000000", style="solid"] [constraint=true]; // "owns" edge
+    "nox_core::allowlist::Allowlist::default" -> "nox_core::allowlist::Allowlist" [label="uses", color="#7f7f7f", style="dashed"] [constraint=false]; // "uses" edge
+    "nox_core::allowlist::Allowlist::default" -> "str" [label="uses", color="#7f7f7f", style="dashed"] [constraint=false]; // "uses" edge
+    "nox_core::allowlist::Allowlist::default" -> "usize" [label="uses", color="#7f7f7f", style="dashed"] [constraint=false]; // "uses" edge
+    "nox_core::allowlist::Allowlist::from_rules" -> "nox_core::allowlist::Allowlist" [label="uses", color="#7f7f7f", style="dashed"] [constraint=false]; // "uses" edge
+    "nox_core::allowlist::Allowlist::is_allowed" -> "bool" [label="uses", color="#7f7f7f", style="dashed"] [constraint=false]; // "uses" edge
+    "nox_core::allowlist::Allowlist::is_allowed" -> "nox_core::allowlist::Allowlist" [label="uses", color="#7f7f7f", style="dashed"] [constraint=false]; // "uses" edge
+    "nox_core::allowlist::Allowlist::is_allowed" -> "str" [label="uses", color="#7f7f7f", style="dashed"] [constraint=false]; // "uses" edge
+    "nox_core::diff" -> "nox_core::diff::get_diff" [label="owns", color="#000000", style="solid"] [constraint=true]; // "owns" edge
+    "nox_core::diff::get_diff" -> "str" [label="uses", color="#7f7f7f", style="dashed"] [constraint=false]; // "uses" edge
+    "nox_core::engine" -> "nox_core::engine::EngineError" [label="owns", color="#000000", style="solid"] [constraint=true]; // "owns" edge
+    "nox_core::engine" -> "nox_core::engine::ModuleExecutor" [label="owns", color="#000000", style="solid"] [constraint=true]; // "owns" edge
+    "nox_core::engine" -> "nox_core::engine::NoopModuleExecutor" [label="owns", color="#000000", style="solid"] [constraint=true]; // "owns" edge
+    "nox_core::engine" -> "nox_core::engine::build_tool_context_no_worktree" [label="owns", color="#000000", style="solid"] [constraint=true]; // "owns" edge
+    "nox_core::engine" -> "nox_core::engine::build_tool_context_with_worktree" [label="owns", color="#000000", style="solid"] [constraint=true]; // "owns" edge
+    "nox_core::engine" -> "nox_core::engine::execute_pipeline" [label="owns", color="#000000", style="solid"] [constraint=true]; // "owns" edge
+    "nox_core::engine" -> "nox_core::engine::execute_plan" [label="owns", color="#000000", style="solid"] [constraint=true]; // "owns" edge
+    "nox_core::engine" -> "nox_core::engine::validate_module_writes" [label="owns", color="#000000", style="solid"] [constraint=true]; // "owns" edge
+    "nox_core::engine" -> "nox_core::module::ModuleResult" [label="uses", color="#7f7f7f", style="dashed"] [constraint=false]; // "uses" edge
+    "nox_core::engine" -> "nox_core::module::ModuleStatus" [label="uses", color="#7f7f7f", style="dashed"] [constraint=false]; // "uses" edge
+    "nox_core::engine" -> "nox_core::path_guard" [label="uses", color="#7f7f7f", style="dashed"] [constraint=false]; // "uses" edge
+    "nox_core::engine" -> "nox_core::pipeline::PipelineConfig" [label="uses", color="#7f7f7f", style="dashed"] [constraint=false]; // "uses" edge
+    "nox_core::engine" -> "nox_core::pipeline::PipelineModule" [label="uses", color="#7f7f7f", style="dashed"] [constraint=false]; // "uses" edge
+    "nox_core::engine" -> "nox_core::process::DefaultProcessBuilder" [label="uses", color="#7f7f7f", style="dashed"] [constraint=false]; // "uses" edge
+    "nox_core::engine" -> "nox_core::process::ProcessBuilder" [label="uses", color="#7f7f7f", style="dashed"] [constraint=false]; // "uses" edge
+    "nox_core::engine" -> "nox_core::process::ProcessPlan" [label="uses", color="#7f7f7f", style="dashed"] [constraint=false]; // "uses" edge
+    "nox_core::engine" -> "nox_core::report::RunReport" [label="uses", color="#7f7f7f", style="dashed"] [constraint=false]; // "uses" edge
+    "nox_core::engine" -> "nox_core::report::RunStatus" [label="uses", color="#7f7f7f", style="dashed"] [constraint=false]; // "uses" edge
+    "nox_core::engine" -> "nox_core::rules" [label="uses", color="#7f7f7f", style="dashed"] [constraint=false]; // "uses" edge
+    "nox_core::engine" -> "nox_core::tool::ToolContext" [label="uses", color="#7f7f7f", style="dashed"] [constraint=false]; // "uses" edge
+    "nox_core::engine" -> "nox_core::worktree::create_worktree" [label="uses", color="#7f7f7f", style="dashed"] [constraint=false]; // "uses" edge
+    "nox_core::engine" -> "serde_json::value::Value" [label="uses", color="#7f7f7f", style="dashed"] [constraint=false]; // "uses" edge
+    "nox_core::engine::NoopModuleExecutor" -> "nox_core::engine::NoopModuleExecutor::execute" [label="owns", color="#000000", style="solid"] [constraint=true]; // "owns" edge
+    "nox_core::engine::NoopModuleExecutor::execute" -> "nox_core::engine::NoopModuleExecutor" [label="uses", color="#7f7f7f", style="dashed"] [constraint=false]; // "uses" edge
+    "nox_core::engine::NoopModuleExecutor::execute" -> "nox_core::module::ModuleResult" [label="uses", color="#7f7f7f", style="dashed"] [constraint=false]; // "uses" edge
+    "nox_core::engine::NoopModuleExecutor::execute" -> "nox_core::module::ModuleStatus" [label="uses", color="#7f7f7f", style="dashed"] [constraint=false]; // "uses" edge
+    "nox_core::engine::NoopModuleExecutor::execute" -> "nox_core::pipeline::PipelineModule" [label="uses", color="#7f7f7f", style="dashed"] [constraint=false]; // "uses" edge
+    "nox_core::engine::NoopModuleExecutor::execute" -> "nox_core::tool::ToolContext" [label="uses", color="#7f7f7f", style="dashed"] [constraint=false]; // "uses" edge
+    "nox_core::engine::NoopModuleExecutor::execute" -> "serde_json::value::Value" [label="uses", color="#7f7f7f", style="dashed"] [constraint=false]; // "uses" edge
+    "nox_core::engine::build_tool_context_no_worktree" -> "nox_core::tool::ToolContext" [label="uses", color="#7f7f7f", style="dashed"] [constraint=false]; // "uses" edge
+    "nox_core::engine::build_tool_context_no_worktree" -> "str" [label="uses", color="#7f7f7f", style="dashed"] [constraint=false]; // "uses" edge
+    "nox_core::engine::build_tool_context_with_worktree" -> "nox_core::engine::EngineError" [label="uses", color="#7f7f7f", style="dashed"] [constraint=false]; // "uses" edge
+    "nox_core::engine::build_tool_context_with_worktree" -> "nox_core::tool::ToolContext" [label="uses", color="#7f7f7f", style="dashed"] [constraint=false]; // "uses" edge
+    "nox_core::engine::build_tool_context_with_worktree" -> "str" [label="uses", color="#7f7f7f", style="dashed"] [constraint=false]; // "uses" edge
+    "nox_core::engine::execute_pipeline" -> "nox_core::engine::ModuleExecutor" [label="uses", color="#7f7f7f", style="dashed"] [constraint=false]; // "uses" edge
+    "nox_core::engine::execute_pipeline" -> "nox_core::pipeline::PipelineConfig" [label="uses", color="#7f7f7f", style="dashed"] [constraint=false]; // "uses" edge
+    "nox_core::engine::execute_pipeline" -> "nox_core::process::DefaultProcessBuilder" [label="uses", color="#7f7f7f", style="dashed"] [constraint=false]; // "uses" edge
+    "nox_core::engine::execute_pipeline" -> "nox_core::process::ProcessPlan" [label="uses", color="#7f7f7f", style="dashed"] [constraint=false]; // "uses" edge
+    "nox_core::engine::execute_pipeline" -> "nox_core::tool::ToolContext" [label="uses", color="#7f7f7f", style="dashed"] [constraint=false]; // "uses" edge
+    "nox_core::engine::execute_plan" -> "bool" [label="uses", color="#7f7f7f", style="dashed"] [constraint=false]; // "uses" edge
+    "nox_core::engine::execute_plan" -> "nox_core::engine::EngineError" [label="uses", color="#7f7f7f", style="dashed"] [constraint=false]; // "uses" edge
+    "nox_core::engine::execute_plan" -> "nox_core::engine::ModuleExecutor" [label="uses", color="#7f7f7f", style="dashed"] [constraint=false]; // "uses" edge
+    "nox_core::engine::execute_plan" -> "nox_core::module::ModuleStatus" [label="uses", color="#7f7f7f", style="dashed"] [constraint=false]; // "uses" edge
+    "nox_core::engine::execute_plan" -> "nox_core::pipeline::PipelineModule" [label="uses", color="#7f7f7f", style="dashed"] [constraint=false]; // "uses" edge
+    "nox_core::engine::execute_plan" -> "nox_core::process::ProcessPlan" [label="uses", color="#7f7f7f", style="dashed"] [constraint=false]; // "uses" edge
+    "nox_core::engine::execute_plan" -> "nox_core::report::RunReport" [label="uses", color="#7f7f7f", style="dashed"] [constraint=false]; // "uses" edge
+    "nox_core::engine::execute_plan" -> "nox_core::report::RunStatus" [label="uses", color="#7f7f7f", style="dashed"] [constraint=false]; // "uses" edge
+    "nox_core::engine::execute_plan" -> "nox_core::tool::ToolContext" [label="uses", color="#7f7f7f", style="dashed"] [constraint=false]; // "uses" edge
+    "nox_core::engine::execute_plan" -> "serde_json::value::Value" [label="uses", color="#7f7f7f", style="dashed"] [constraint=false]; // "uses" edge
+    "nox_core::engine::validate_module_writes" -> "bool" [label="uses", color="#7f7f7f", style="dashed"] [constraint=false]; // "uses" edge
+    "nox_core::engine::validate_module_writes" -> "nox_core::engine::EngineError" [label="uses", color="#7f7f7f", style="dashed"] [constraint=false]; // "uses" edge
+    "nox_core::engine::validate_module_writes" -> "nox_core::pipeline::PipelineModule" [label="uses", color="#7f7f7f", style="dashed"] [constraint=false]; // "uses" edge
+    "nox_core::engine::validate_module_writes" -> "nox_core::rules::RulesContext" [label="uses", color="#7f7f7f", style="dashed"] [constraint=false]; // "uses" edge
+    "nox_core::engine::validate_module_writes" -> "nox_core::tool::ToolContext" [label="uses", color="#7f7f7f", style="dashed"] [constraint=false]; // "uses" edge
+    "nox_core::engine::validate_module_writes" -> "serde_json::value::Value" [label="uses", color="#7f7f7f", style="dashed"] [constraint=false]; // "uses" edge
+    "nox_core::engine::validate_module_writes" -> "str" [label="uses", color="#7f7f7f", style="dashed"] [constraint=false]; // "uses" edge
+    "nox_core::events" -> "nox_core::events::Event" [label="owns", color="#000000", style="solid"] [constraint=true]; // "owns" edge
+    "nox_core::events" -> "serde_core::de::Deserialize" [label="uses", color="#7f7f7f", style="dashed"] [constraint=false]; // "uses" edge
+    "nox_core::events" -> "serde_core::ser::Serialize" [label="uses", color="#7f7f7f", style="dashed"] [constraint=false]; // "uses" edge
+    "nox_core::events::Event" -> "nox_core::events::Event::append_to" [label="owns", color="#000000", style="solid"] [constraint=true]; // "owns" edge
+    "nox_core::events::Event" -> "nox_core::events::Event::path_for_run" [label="owns", color="#000000", style="solid"] [constraint=true]; // "owns" edge
+    "nox_core::events::Event::append_to" -> "bool" [label="uses", color="#7f7f7f", style="dashed"] [constraint=false]; // "uses" edge
+    "nox_core::events::Event::append_to" -> "nox_core::events::Event" [label="uses", color="#7f7f7f", style="dashed"] [constraint=false]; // "uses" edge
+    "nox_core::events::Event::append_to" -> "str" [label="uses", color="#7f7f7f", style="dashed"] [constraint=false]; // "uses" edge
+    "nox_core::events::Event::path_for_run" -> "str" [label="uses", color="#7f7f7f", style="dashed"] [constraint=false]; // "uses" edge
+    "nox_core::module" -> "nox_core::module::ModuleError" [label="owns", color="#000000", style="solid"] [constraint=true]; // "owns" edge
+    "nox_core::module" -> "nox_core::module::ModuleInput" [label="owns", color="#000000", style="solid"] [constraint=true]; // "owns" edge
+    "nox_core::module" -> "nox_core::module::ModuleResult" [label="owns", color="#000000", style="solid"] [constraint=true]; // "owns" edge
+    "nox_core::module" -> "nox_core::module::ModuleResults" [label="owns", color="#000000", style="solid"] [constraint=true]; // "owns" edge
+    "nox_core::module" -> "nox_core::module::ModuleStatus" [label="owns", color="#000000", style="solid"] [constraint=true]; // "owns" edge
+    "nox_core::module" -> "serde_core::de::Deserialize" [label="uses", color="#7f7f7f", style="dashed"] [constraint=false]; // "uses" edge
+    "nox_core::module" -> "serde_core::ser::Serialize" [label="uses", color="#7f7f7f", style="dashed"] [constraint=false]; // "uses" edge
+    "nox_core::module" -> "serde_json::value::Value" [label="uses", color="#7f7f7f", style="dashed"] [constraint=false]; // "uses" edge
+    "nox_core::module::ModuleInput" -> "serde_json::value::Value" [label="uses", color="#7f7f7f", style="dashed"] [constraint=false]; // "uses" edge
+    "nox_core::module::ModuleResult" -> "nox_core::module::ModuleStatus" [label="uses", color="#7f7f7f", style="dashed"] [constraint=false]; // "uses" edge
+    "nox_core::module::ModuleResult" -> "serde_json::value::Value" [label="uses", color="#7f7f7f", style="dashed"] [constraint=false]; // "uses" edge
+    "nox_core::module_manifest" -> "nox_core::module_manifest::ModuleManifest" [label="owns", color="#000000", style="solid"] [constraint=true]; // "owns" edge
+    "nox_core::module_manifest" -> "nox_core::module_manifest::validate_manifest" [label="owns", color="#000000", style="solid"] [constraint=true]; // "owns" edge
+    "nox_core::module_manifest" -> "serde_core::de::Deserialize" [label="uses", color="#7f7f7f", style="dashed"] [constraint=false]; // "uses" edge
+    "nox_core::module_manifest::validate_manifest" -> "bool" [label="uses", color="#7f7f7f", style="dashed"] [constraint=false]; // "uses" edge
+    "nox_core::module_manifest::validate_manifest" -> "nox_core::module_manifest::ModuleManifest" [label="uses", color="#7f7f7f", style="dashed"] [constraint=false]; // "uses" edge
+    "nox_core::module_manifest::validate_manifest" -> "str" [label="uses", color="#7f7f7f", style="dashed"] [constraint=false]; // "uses" edge
+    "nox_core::module_runner" -> "nox_core::module_manifest::ModuleManifest" [label="uses", color="#7f7f7f", style="dashed"] [constraint=false]; // "uses" edge
+    "nox_core::module_runner" -> "nox_core::module_runner::ModuleRunResult" [label="owns", color="#000000", style="solid"] [constraint=true]; // "owns" edge
+    "nox_core::module_runner" -> "nox_core::module_runner::ModuleRunStatus" [label="owns", color="#000000", style="solid"] [constraint=true]; // "owns" edge
+    "nox_core::module_runner" -> "nox_core::module_runner::run_module" [label="owns", color="#000000", style="solid"] [constraint=true]; // "owns" edge
+    "nox_core::module_runner" -> "nox_core::module_runner::run_protocol" [label="owns", color="#000000", style="solid"] [constraint=true]; // "owns" edge
+    "nox_core::module_runner" -> "nox_core::module_runner::run_shell" [label="owns", color="#000000", style="solid"] [constraint=true]; // "owns" edge
+    "nox_core::module_runner" -> "serde_json::value::Value" [label="uses", color="#7f7f7f", style="dashed"] [constraint=false]; // "uses" edge
+    "nox_core::module_runner::ModuleRunResult" -> "nox_core::module_runner::ModuleRunStatus" [label="uses", color="#7f7f7f", style="dashed"] [constraint=false]; // "uses" edge
+    "nox_core::module_runner::ModuleRunResult" -> "serde_json::value::Value" [label="uses", color="#7f7f7f", style="dashed"] [constraint=false]; // "uses" edge
+    "nox_core::module_runner::run_module" -> "nox_core::module_manifest::ModuleManifest" [label="uses", color="#7f7f7f", style="dashed"] [constraint=false]; // "uses" edge
+    "nox_core::module_runner::run_module" -> "serde_json::value::Value" [label="uses", color="#7f7f7f", style="dashed"] [constraint=false]; // "uses" edge
+    "nox_core::module_runner::run_module" -> "str" [label="uses", color="#7f7f7f", style="dashed"] [constraint=false]; // "uses" edge
+    "nox_core::module_runner::run_protocol" -> "bool" [label="uses", color="#7f7f7f", style="dashed"] [constraint=false]; // "uses" edge
+    "nox_core::module_runner::run_protocol" -> "nox_core::module_manifest::ModuleManifest" [label="uses", color="#7f7f7f", style="dashed"] [constraint=false]; // "uses" edge
+    "nox_core::module_runner::run_protocol" -> "nox_core::module_runner::ModuleRunResult" [label="uses", color="#7f7f7f", style="dashed"] [constraint=false]; // "uses" edge
+    "nox_core::module_runner::run_protocol" -> "nox_core::module_runner::ModuleRunStatus" [label="uses", color="#7f7f7f", style="dashed"] [constraint=false]; // "uses" edge
+    "nox_core::module_runner::run_protocol" -> "serde_json::map::Map" [label="uses", color="#7f7f7f", style="dashed"] [constraint=false]; // "uses" edge
+    "nox_core::module_runner::run_protocol" -> "serde_json::value::Value" [label="uses", color="#7f7f7f", style="dashed"] [constraint=false]; // "uses" edge
+    "nox_core::module_runner::run_protocol" -> "str" [label="uses", color="#7f7f7f", style="dashed"] [constraint=false]; // "uses" edge
+    "nox_core::module_runner::run_shell" -> "bool" [label="uses", color="#7f7f7f", style="dashed"] [constraint=false]; // "uses" edge
+    "nox_core::module_runner::run_shell" -> "i32" [label="uses", color="#7f7f7f", style="dashed"] [constraint=false]; // "uses" edge
+    "nox_core::module_runner::run_shell" -> "nox_core::module_manifest::ModuleManifest" [label="uses", color="#7f7f7f", style="dashed"] [constraint=false]; // "uses" edge
+    "nox_core::module_runner::run_shell" -> "nox_core::module_runner::ModuleRunResult" [label="uses", color="#7f7f7f", style="dashed"] [constraint=false]; // "uses" edge
+    "nox_core::module_runner::run_shell" -> "nox_core::module_runner::ModuleRunStatus" [label="uses", color="#7f7f7f", style="dashed"] [constraint=false]; // "uses" edge
+    "nox_core::module_runner::run_shell" -> "serde_json::map::Map" [label="uses", color="#7f7f7f", style="dashed"] [constraint=false]; // "uses" edge
+    "nox_core::module_runner::run_shell" -> "serde_json::value::Value" [label="uses", color="#7f7f7f", style="dashed"] [constraint=false]; // "uses" edge
+    "nox_core::module_runner::run_shell" -> "str" [label="uses", color="#7f7f7f", style="dashed"] [constraint=false]; // "uses" edge
+    "nox_core::modules" -> "nox_core::modules::print" [label="owns", color="#000000", style="solid"] [constraint=true]; // "owns" edge
+    "nox_core::modules" -> "nox_core::modules::rules_load" [label="owns", color="#000000", style="solid"] [constraint=true]; // "owns" edge
+    "nox_core::modules" -> "nox_core::modules::time" [label="owns", color="#000000", style="solid"] [constraint=true]; // "owns" edge
+    "nox_core::modules::print" -> "nox_core::module::ModuleError" [label="uses", color="#7f7f7f", style="dashed"] [constraint=false]; // "uses" edge
+    "nox_core::modules::print" -> "nox_core::module::ModuleResult" [label="uses", color="#7f7f7f", style="dashed"] [constraint=false]; // "uses" edge
+    "nox_core::modules::print" -> "nox_core::module::ModuleStatus" [label="uses", color="#7f7f7f", style="dashed"] [constraint=false]; // "uses" edge
+    "nox_core::modules::print" -> "nox_core::modules::print::execute" [label="owns", color="#000000", style="solid"] [constraint=true]; // "owns" edge
+    "nox_core::modules::print" -> "nox_core::pipeline::PipelineModule" [label="uses", color="#7f7f7f", style="dashed"] [constraint=false]; // "uses" edge
+    "nox_core::modules::print::execute" -> "nox_core::module::ModuleError" [label="uses", color="#7f7f7f", style="dashed"] [constraint=false]; // "uses" edge
+    "nox_core::modules::print::execute" -> "nox_core::module::ModuleResult" [label="uses", color="#7f7f7f", style="dashed"] [constraint=false]; // "uses" edge
+    "nox_core::modules::print::execute" -> "nox_core::module::ModuleStatus" [label="uses", color="#7f7f7f", style="dashed"] [constraint=false]; // "uses" edge
+    "nox_core::modules::print::execute" -> "nox_core::pipeline::PipelineModule" [label="uses", color="#7f7f7f", style="dashed"] [constraint=false]; // "uses" edge
+    "nox_core::modules::print::execute" -> "serde_json::map::Map" [label="uses", color="#7f7f7f", style="dashed"] [constraint=false]; // "uses" edge
+    "nox_core::modules::print::execute" -> "serde_json::value::Value" [label="uses", color="#7f7f7f", style="dashed"] [constraint=false]; // "uses" edge
+    "nox_core::modules::print::execute" -> "str" [label="uses", color="#7f7f7f", style="dashed"] [constraint=false]; // "uses" edge
+    "nox_core::modules::rules_load" -> "nox_core::module::ModuleError" [label="uses", color="#7f7f7f", style="dashed"] [constraint=false]; // "uses" edge
+    "nox_core::modules::rules_load" -> "nox_core::module::ModuleResult" [label="uses", color="#7f7f7f", style="dashed"] [constraint=false]; // "uses" edge
+    "nox_core::modules::rules_load" -> "nox_core::module::ModuleStatus" [label="uses", color="#7f7f7f", style="dashed"] [constraint=false]; // "uses" edge
+    "nox_core::modules::rules_load" -> "nox_core::modules::rules_load::execute" [label="owns", color="#000000", style="solid"] [constraint=true]; // "owns" edge
+    "nox_core::modules::rules_load" -> "nox_core::pipeline::PipelineModule" [label="uses", color="#7f7f7f", style="dashed"] [constraint=false]; // "uses" edge
+    "nox_core::modules::rules_load" -> "nox_core::rules::parse_rules" [label="uses", color="#7f7f7f", style="dashed"] [constraint=false]; // "uses" edge
+    "nox_core::modules::rules_load" -> "nox_core::tool::ToolContext" [label="uses", color="#7f7f7f", style="dashed"] [constraint=false]; // "uses" edge
+    "nox_core::modules::rules_load::execute" -> "nox_core::module::ModuleError" [label="uses", color="#7f7f7f", style="dashed"] [constraint=false]; // "uses" edge
+    "nox_core::modules::rules_load::execute" -> "nox_core::module::ModuleResult" [label="uses", color="#7f7f7f", style="dashed"] [constraint=false]; // "uses" edge
+    "nox_core::modules::rules_load::execute" -> "nox_core::module::ModuleStatus" [label="uses", color="#7f7f7f", style="dashed"] [constraint=false]; // "uses" edge
+    "nox_core::modules::rules_load::execute" -> "nox_core::pipeline::PipelineModule" [label="uses", color="#7f7f7f", style="dashed"] [constraint=false]; // "uses" edge
+    "nox_core::modules::rules_load::execute" -> "nox_core::rules::RulesContext" [label="uses", color="#7f7f7f", style="dashed"] [constraint=false]; // "uses" edge
+    "nox_core::modules::rules_load::execute" -> "nox_core::tool::ToolContext" [label="uses", color="#7f7f7f", style="dashed"] [constraint=false]; // "uses" edge
+    "nox_core::modules::rules_load::execute" -> "serde_json::map::Map" [label="uses", color="#7f7f7f", style="dashed"] [constraint=false]; // "uses" edge
+    "nox_core::modules::rules_load::execute" -> "serde_json::value::Value" [label="uses", color="#7f7f7f", style="dashed"] [constraint=false]; // "uses" edge
+    "nox_core::modules::rules_load::execute" -> "str" [label="uses", color="#7f7f7f", style="dashed"] [constraint=false]; // "uses" edge
+    "nox_core::modules::time" -> "chrono::offset::utc::Utc" [label="uses", color="#7f7f7f", style="dashed"] [constraint=false]; // "uses" edge
+    "nox_core::modules::time" -> "nox_core::module::ModuleResult" [label="uses", color="#7f7f7f", style="dashed"] [constraint=false]; // "uses" edge
+    "nox_core::modules::time" -> "nox_core::module::ModuleStatus" [label="uses", color="#7f7f7f", style="dashed"] [constraint=false]; // "uses" edge
+    "nox_core::modules::time" -> "nox_core::modules::time::execute" [label="owns", color="#000000", style="solid"] [constraint=true]; // "owns" edge
+    "nox_core::modules::time" -> "nox_core::pipeline::PipelineModule" [label="uses", color="#7f7f7f", style="dashed"] [constraint=false]; // "uses" edge
+    "nox_core::modules::time::execute" -> "chrono::datetime::DateTime" [label="uses", color="#7f7f7f", style="dashed"] [constraint=false]; // "uses" edge
+    "nox_core::modules::time::execute" -> "chrono::offset::utc::Utc" [label="uses", color="#7f7f7f", style="dashed"] [constraint=false]; // "uses" edge
+    "nox_core::modules::time::execute" -> "nox_core::module::ModuleResult" [label="uses", color="#7f7f7f", style="dashed"] [constraint=false]; // "uses" edge
+    "nox_core::modules::time::execute" -> "nox_core::module::ModuleStatus" [label="uses", color="#7f7f7f", style="dashed"] [constraint=false]; // "uses" edge
+    "nox_core::modules::time::execute" -> "nox_core::pipeline::PipelineModule" [label="uses", color="#7f7f7f", style="dashed"] [constraint=false]; // "uses" edge
+    "nox_core::modules::time::execute" -> "serde_json::map::Map" [label="uses", color="#7f7f7f", style="dashed"] [constraint=false]; // "uses" edge
+    "nox_core::modules::time::execute" -> "serde_json::value::Value" [label="uses", color="#7f7f7f", style="dashed"] [constraint=false]; // "uses" edge
+    "nox_core::modules::time::execute" -> "str" [label="uses", color="#7f7f7f", style="dashed"] [constraint=false]; // "uses" edge
+    "nox_core::path_guard" -> "nox_core::path_guard::PathGuardError" [label="owns", color="#000000", style="solid"] [constraint=true]; // "owns" edge
+    "nox_core::path_guard" -> "nox_core::path_guard::validate_relative" [label="owns", color="#000000", style="solid"] [constraint=true]; // "owns" edge
+    "nox_core::path_guard::validate_relative" -> "bool" [label="uses", color="#7f7f7f", style="dashed"] [constraint=false]; // "uses" edge
+    "nox_core::path_guard::validate_relative" -> "char" [label="uses", color="#7f7f7f", style="dashed"] [constraint=false]; // "uses" edge
+    "nox_core::path_guard::validate_relative" -> "nox_core::path_guard::PathGuardError" [label="uses", color="#7f7f7f", style="dashed"] [constraint=false]; // "uses" edge
+    "nox_core::path_guard::validate_relative" -> "str" [label="uses", color="#7f7f7f", style="dashed"] [constraint=false]; // "uses" edge
+    "nox_core::pipeline" -> "nox_core::pipeline::PipelineConfig" [label="owns", color="#000000", style="solid"] [constraint=true]; // "owns" edge
+    "nox_core::pipeline" -> "nox_core::pipeline::PipelineConfigError" [label="owns", color="#000000", style="solid"] [constraint=true]; // "owns" edge
+    "nox_core::pipeline" -> "nox_core::pipeline::PipelineModule" [label="owns", color="#000000", style="solid"] [constraint=true]; // "owns" edge
+    "nox_core::pipeline" -> "nox_core::pipeline::load_from_path" [label="owns", color="#000000", style="solid"] [constraint=true]; // "owns" edge
+    "nox_core::pipeline" -> "nox_core::pipeline::load_from_str" [label="owns", color="#000000", style="solid"] [constraint=true]; // "owns" edge
+    "nox_core::pipeline" -> "nox_core::pipeline::validate_module_kinds" [label="owns", color="#000000", style="solid"] [constraint=true]; // "owns" edge
+    "nox_core::pipeline" -> "serde_core::de::Deserialize" [label="uses", color="#7f7f7f", style="dashed"] [constraint=false]; // "uses" edge
+    "nox_core::pipeline" -> "serde_json::value::Value" [label="uses", color="#7f7f7f", style="dashed"] [constraint=false]; // "uses" edge
+    "nox_core::pipeline::PipelineConfigError" -> "serde_yaml::error::Error" [label="uses", color="#7f7f7f", style="dashed"] [constraint=false]; // "uses" edge
+    "nox_core::pipeline::PipelineModule" -> "serde_json::value::Value" [label="uses", color="#7f7f7f", style="dashed"] [constraint=false]; // "uses" edge
+    "nox_core::pipeline::load_from_path" -> "str" [label="uses", color="#7f7f7f", style="dashed"] [constraint=false]; // "uses" edge
+    "nox_core::pipeline::load_from_str" -> "nox_core::pipeline::PipelineConfig" [label="uses", color="#7f7f7f", style="dashed"] [constraint=false]; // "uses" edge
+    "nox_core::pipeline::load_from_str" -> "str" [label="uses", color="#7f7f7f", style="dashed"] [constraint=false]; // "uses" edge
+    "nox_core::pipeline::validate_module_kinds" -> "bool" [label="uses", color="#7f7f7f", style="dashed"] [constraint=false]; // "uses" edge
+    "nox_core::pipeline::validate_module_kinds" -> "nox_core::pipeline::PipelineConfig" [label="uses", color="#7f7f7f", style="dashed"] [constraint=false]; // "uses" edge
+    "nox_core::pipeline::validate_module_kinds" -> "nox_core::pipeline::PipelineConfigError" [label="uses", color="#7f7f7f", style="dashed"] [constraint=false]; // "uses" edge
+    "nox_core::pipeline::validate_module_kinds" -> "str" [label="uses", color="#7f7f7f", style="dashed"] [constraint=false]; // "uses" edge
+    "nox_core::pipeline_v03" -> "nox_core::pipeline_v03::PipelineConfigV03" [label="owns", color="#000000", style="solid"] [constraint=true]; // "owns" edge
+    "nox_core::pipeline_v03" -> "nox_core::pipeline_v03::PipelineContext" [label="owns", color="#000000", style="solid"] [constraint=true]; // "owns" edge
+    "nox_core::pipeline_v03" -> "nox_core::pipeline_v03::PipelineStep" [label="owns", color="#000000", style="solid"] [constraint=true]; // "owns" edge
+    "nox_core::pipeline_v03" -> "nox_core::pipeline_v03::validate_v03" [label="owns", color="#000000", style="solid"] [constraint=true]; // "owns" edge
+    "nox_core::pipeline_v03" -> "serde_core::de::Deserialize" [label="uses", color="#7f7f7f", style="dashed"] [constraint=false]; // "uses" edge
+    "nox_core::pipeline_v03" -> "serde_json::value::Value" [label="uses", color="#7f7f7f", style="dashed"] [constraint=false]; // "uses" edge
+    "nox_core::pipeline_v03::PipelineConfigV03" -> "nox_core::pipeline_v03::PipelineContext" [label="uses", color="#7f7f7f", style="dashed"] [constraint=false]; // "uses" edge
+    "nox_core::pipeline_v03::PipelineStep" -> "serde_json::value::Value" [label="uses", color="#7f7f7f", style="dashed"] [constraint=false]; // "uses" edge
+    "nox_core::pipeline_v03::validate_v03" -> "bool" [label="uses", color="#7f7f7f", style="dashed"] [constraint=false]; // "uses" edge
+    "nox_core::pipeline_v03::validate_v03" -> "nox_core::pipeline_v03::PipelineConfigV03" [label="uses", color="#7f7f7f", style="dashed"] [constraint=false]; // "uses" edge
+    "nox_core::pipeline_v03::validate_v03" -> "nox_core::pipeline_v03::PipelineContext" [label="uses", color="#7f7f7f", style="dashed"] [constraint=false]; // "uses" edge
+    "nox_core::pipeline_v03::validate_v03" -> "str" [label="uses", color="#7f7f7f", style="dashed"] [constraint=false]; // "uses" edge
+    "nox_core::process" -> "nox_core::pipeline::PipelineConfig" [label="uses", color="#7f7f7f", style="dashed"] [constraint=false]; // "uses" edge
+    "nox_core::process" -> "nox_core::process::DefaultProcessBuilder" [label="owns", color="#000000", style="solid"] [constraint=true]; // "owns" edge
+    "nox_core::process" -> "nox_core::process::ProcessBuilder" [label="owns", color="#000000", style="solid"] [constraint=true]; // "owns" edge
+    "nox_core::process" -> "nox_core::process::ProcessPlan" [label="owns", color="#000000", style="solid"] [constraint=true]; // "owns" edge
+    "nox_core::process" -> "nox_core::process::ToolNode" [label="owns", color="#000000", style="solid"] [constraint=true]; // "owns" edge
+    "nox_core::process::DefaultProcessBuilder" -> "nox_core::process::DefaultProcessBuilder::build" [label="owns", color="#000000", style="solid"] [constraint=true]; // "owns" edge
+    "nox_core::process::DefaultProcessBuilder::build" -> "nox_core::pipeline::PipelineConfig" [label="uses", color="#7f7f7f", style="dashed"] [constraint=false]; // "uses" edge
+    "nox_core::process::DefaultProcessBuilder::build" -> "nox_core::process::DefaultProcessBuilder" [label="uses", color="#7f7f7f", style="dashed"] [constraint=false]; // "uses" edge
+    "nox_core::process::DefaultProcessBuilder::build" -> "nox_core::process::ProcessPlan" [label="uses", color="#7f7f7f", style="dashed"] [constraint=false]; // "uses" edge
+    "nox_core::process::DefaultProcessBuilder::build" -> "nox_core::process::ToolNode" [label="uses", color="#7f7f7f", style="dashed"] [constraint=false]; // "uses" edge
+    "nox_core::process::DefaultProcessBuilder::build" -> "serde_json::value::Value" [label="uses", color="#7f7f7f", style="dashed"] [constraint=false]; // "uses" edge
+    "nox_core::process::ToolNode" -> "serde_json::value::Value" [label="uses", color="#7f7f7f", style="dashed"] [constraint=false]; // "uses" edge
+    "nox_core::registry" -> "nox_core::module_manifest::ModuleManifest" [label="uses", color="#7f7f7f", style="dashed"] [constraint=false]; // "uses" edge
+    "nox_core::registry" -> "nox_core::module_manifest::validate_manifest" [label="uses", color="#7f7f7f", style="dashed"] [constraint=false]; // "uses" edge
+    "nox_core::registry" -> "nox_core::pipeline_v03::PipelineStep" [label="uses", color="#7f7f7f", style="dashed"] [constraint=false]; // "uses" edge
+    "nox_core::registry" -> "nox_core::registry::ModuleEntry" [label="owns", color="#000000", style="solid"] [constraint=true]; // "owns" edge
+    "nox_core::registry" -> "nox_core::registry::ModuleRegistry" [label="owns", color="#000000", style="solid"] [constraint=true]; // "owns" edge
+    "nox_core::registry" -> "nox_core::registry::RegistryError" [label="owns", color="#000000", style="solid"] [constraint=true]; // "owns" edge
+    "nox_core::registry" -> "nox_core::registry::load_registry" [label="owns", color="#000000", style="solid"] [constraint=true]; // "owns" edge
+    "nox_core::registry" -> "nox_core::registry::resolve_pipeline_steps" [label="owns", color="#000000", style="solid"] [constraint=true]; // "owns" edge
+    "nox_core::registry::ModuleEntry" -> "nox_core::module_manifest::ModuleManifest" [label="uses", color="#7f7f7f", style="dashed"] [constraint=false]; // "uses" edge
+    "nox_core::registry::RegistryError" -> "nox_core::registry::RegistryError::new" [label="owns", color="#000000", style="solid"] [constraint=true]; // "owns" edge
+    "nox_core::registry::RegistryError::new" -> "nox_core::registry::RegistryError" [label="uses", color="#7f7f7f", style="dashed"] [constraint=false]; // "uses" edge
+    "nox_core::registry::load_registry" -> "bool" [label="uses", color="#7f7f7f", style="dashed"] [constraint=false]; // "uses" edge
+    "nox_core::registry::load_registry" -> "nox_core::module_manifest::ModuleManifest" [label="uses", color="#7f7f7f", style="dashed"] [constraint=false]; // "uses" edge
+    "nox_core::registry::load_registry" -> "nox_core::registry::ModuleEntry" [label="uses", color="#7f7f7f", style="dashed"] [constraint=false]; // "uses" edge
+    "nox_core::registry::load_registry" -> "nox_core::registry::ModuleRegistry" [label="uses", color="#7f7f7f", style="dashed"] [constraint=false]; // "uses" edge
+    "nox_core::registry::load_registry" -> "nox_core::registry::RegistryError" [label="uses", color="#7f7f7f", style="dashed"] [constraint=false]; // "uses" edge
+    "nox_core::registry::load_registry" -> "str" [label="uses", color="#7f7f7f", style="dashed"] [constraint=false]; // "uses" edge
+    "nox_core::registry::load_registry" -> "usize" [label="uses", color="#7f7f7f", style="dashed"] [constraint=false]; // "uses" edge
+    "nox_core::registry::resolve_pipeline_steps" -> "nox_core::pipeline_v03::PipelineStep" [label="uses", color="#7f7f7f", style="dashed"] [constraint=false]; // "uses" edge
+    "nox_core::registry::resolve_pipeline_steps" -> "nox_core::registry::ModuleRegistry" [label="uses", color="#7f7f7f", style="dashed"] [constraint=false]; // "uses" edge
+    "nox_core::registry::resolve_pipeline_steps" -> "nox_core::registry::RegistryError" [label="uses", color="#7f7f7f", style="dashed"] [constraint=false]; // "uses" edge
+    "nox_core::report" -> "nox_core::module::ModuleResults" [label="uses", color="#7f7f7f", style="dashed"] [constraint=false]; // "uses" edge
+    "nox_core::report" -> "nox_core::report::ReportErrorV03" [label="owns", color="#000000", style="solid"] [constraint=true]; // "owns" edge
+    "nox_core::report" -> "nox_core::report::ReportErrorV04" [label="owns", color="#000000", style="solid"] [constraint=true]; // "owns" edge
+    "nox_core::report" -> "nox_core::report::RunReport" [label="owns", color="#000000", style="solid"] [constraint=true]; // "owns" edge
+    "nox_core::report" -> "nox_core::report::RunReportV03" [label="owns", color="#000000", style="solid"] [constraint=true]; // "owns" edge
+    "nox_core::report" -> "nox_core::report::RunReportV04" [label="owns", color="#000000", style="solid"] [constraint=true]; // "owns" edge
+    "nox_core::report" -> "nox_core::report::RunStatus" [label="owns", color="#000000", style="solid"] [constraint=true]; // "owns" edge
+    "nox_core::report" -> "nox_core::report::RunStatusV03" [label="owns", color="#000000", style="solid"] [constraint=true]; // "owns" edge
+    "nox_core::report" -> "nox_core::report::RunStatusV04" [label="owns", color="#000000", style="solid"] [constraint=true]; // "owns" edge
+    "nox_core::report" -> "nox_core::report::StepReportV03" [label="owns", color="#000000", style="solid"] [constraint=true]; // "owns" edge
+    "nox_core::report" -> "nox_core::report::StepReportV04" [label="owns", color="#000000", style="solid"] [constraint=true]; // "owns" edge
+    "nox_core::report" -> "nox_core::report::StepStatusV03" [label="owns", color="#000000", style="solid"] [constraint=true]; // "owns" edge
+    "nox_core::report" -> "nox_core::report::StepStatusV04" [label="owns", color="#000000", style="solid"] [constraint=true]; // "owns" edge
+    "nox_core::report" -> "serde_core::de::Deserialize" [label="uses", color="#7f7f7f", style="dashed"] [constraint=false]; // "uses" edge
+    "nox_core::report" -> "serde_core::ser::Serialize" [label="uses", color="#7f7f7f", style="dashed"] [constraint=false]; // "uses" edge
+    "nox_core::report" -> "serde_json::map::Map" [label="uses", color="#7f7f7f", style="dashed"] [constraint=false]; // "uses" edge
+    "nox_core::report::RunReport" -> "nox_core::report::RunReport::new" [label="owns", color="#000000", style="solid"] [constraint=true]; // "owns" edge
+    "nox_core::report::RunReport" -> "nox_core::report::RunReport::path_for_run" [label="owns", color="#000000", style="solid"] [constraint=true]; // "owns" edge
+    "nox_core::report::RunReport" -> "nox_core::report::RunReport::write_to" [label="owns", color="#000000", style="solid"] [constraint=true]; // "owns" edge
+    "nox_core::report::RunReport" -> "nox_core::report::RunStatus" [label="uses", color="#7f7f7f", style="dashed"] [constraint=false]; // "uses" edge
+    "nox_core::report::RunReport::new" -> "nox_core::report::RunReport" [label="uses", color="#7f7f7f", style="dashed"] [constraint=false]; // "uses" edge
+    "nox_core::report::RunReport::new" -> "nox_core::report::RunStatus" [label="uses", color="#7f7f7f", style="dashed"] [constraint=false]; // "uses" edge
+    "nox_core::report::RunReport::path_for_run" -> "str" [label="uses", color="#7f7f7f", style="dashed"] [constraint=false]; // "uses" edge
+    "nox_core::report::RunReport::write_to" -> "bool" [label="uses", color="#7f7f7f", style="dashed"] [constraint=false]; // "uses" edge
+    "nox_core::report::RunReport::write_to" -> "nox_core::report::RunReport" [label="uses", color="#7f7f7f", style="dashed"] [constraint=false]; // "uses" edge
+    "nox_core::report::RunReport::write_to" -> "str" [label="uses", color="#7f7f7f", style="dashed"] [constraint=false]; // "uses" edge
+    "nox_core::report::RunReportV03" -> "nox_core::report::RunReportV03::path_for_run" [label="owns", color="#000000", style="solid"] [constraint=true]; // "owns" edge
+    "nox_core::report::RunReportV03" -> "nox_core::report::RunReportV03::write_to" [label="owns", color="#000000", style="solid"] [constraint=true]; // "owns" edge
+    "nox_core::report::RunReportV03" -> "nox_core::report::RunStatusV03" [label="uses", color="#7f7f7f", style="dashed"] [constraint=false]; // "uses" edge
+    "nox_core::report::RunReportV03::path_for_run" -> "str" [label="uses", color="#7f7f7f", style="dashed"] [constraint=false]; // "uses" edge
+    "nox_core::report::RunReportV03::write_to" -> "bool" [label="uses", color="#7f7f7f", style="dashed"] [constraint=false]; // "uses" edge
+    "nox_core::report::RunReportV03::write_to" -> "nox_core::report::RunReportV03" [label="uses", color="#7f7f7f", style="dashed"] [constraint=false]; // "uses" edge
+    "nox_core::report::RunReportV03::write_to" -> "str" [label="uses", color="#7f7f7f", style="dashed"] [constraint=false]; // "uses" edge
+    "nox_core::report::RunReportV04" -> "nox_core::report::RunReportV04::path_for_run" [label="owns", color="#000000", style="solid"] [constraint=true]; // "owns" edge
+    "nox_core::report::RunReportV04" -> "nox_core::report::RunReportV04::write_to" [label="owns", color="#000000", style="solid"] [constraint=true]; // "owns" edge
+    "nox_core::report::RunReportV04" -> "nox_core::report::RunStatusV04" [label="uses", color="#7f7f7f", style="dashed"] [constraint=false]; // "uses" edge
+    "nox_core::report::RunReportV04::path_for_run" -> "str" [label="uses", color="#7f7f7f", style="dashed"] [constraint=false]; // "uses" edge
+    "nox_core::report::RunReportV04::write_to" -> "bool" [label="uses", color="#7f7f7f", style="dashed"] [constraint=false]; // "uses" edge
+    "nox_core::report::RunReportV04::write_to" -> "nox_core::report::RunReportV04" [label="uses", color="#7f7f7f", style="dashed"] [constraint=false]; // "uses" edge
+    "nox_core::report::RunReportV04::write_to" -> "str" [label="uses", color="#7f7f7f", style="dashed"] [constraint=false]; // "uses" edge
+    "nox_core::report::StepReportV03" -> "nox_core::report::StepStatusV03" [label="uses", color="#7f7f7f", style="dashed"] [constraint=false]; // "uses" edge
+    "nox_core::report::StepReportV03" -> "serde_json::map::Map" [label="uses", color="#7f7f7f", style="dashed"] [constraint=false]; // "uses" edge
+    "nox_core::report::StepReportV03" -> "serde_json::value::Value" [label="uses", color="#7f7f7f", style="dashed"] [constraint=false]; // "uses" edge
+    "nox_core::report::StepReportV04" -> "nox_core::report::StepStatusV04" [label="uses", color="#7f7f7f", style="dashed"] [constraint=false]; // "uses" edge
+    "nox_core::report::StepReportV04" -> "serde_json::map::Map" [label="uses", color="#7f7f7f", style="dashed"] [constraint=false]; // "uses" edge
+    "nox_core::report::StepReportV04" -> "serde_json::value::Value" [label="uses", color="#7f7f7f", style="dashed"] [constraint=false]; // "uses" edge
+    "nox_core::rules" -> "nox_core::rules::RulesContext" [label="owns", color="#000000", style="solid"] [constraint=true]; // "owns" edge
+    "nox_core::rules" -> "nox_core::rules::is_path_allowed" [label="owns", color="#000000", style="solid"] [constraint=true]; // "owns" edge
+    "nox_core::rules" -> "nox_core::rules::matches_any" [label="owns", color="#000000", style="solid"] [constraint=true]; // "owns" edge
+    "nox_core::rules" -> "nox_core::rules::matches_pattern" [label="owns", color="#000000", style="solid"] [constraint=true]; // "owns" edge
+    "nox_core::rules" -> "nox_core::rules::parse_rules" [label="owns", color="#000000", style="solid"] [constraint=true]; // "owns" edge
+    "nox_core::rules" -> "nox_core::rules::split_list" [label="owns", color="#000000", style="solid"] [constraint=true]; // "owns" edge
+    "nox_core::rules" -> "serde_core::de::Deserialize" [label="uses", color="#7f7f7f", style="dashed"] [constraint=false]; // "uses" edge
+    "nox_core::rules" -> "serde_core::ser::Serialize" [label="uses", color="#7f7f7f", style="dashed"] [constraint=false]; // "uses" edge
+    "nox_core::rules" -> "serde_json::value::Value" [label="uses", color="#7f7f7f", style="dashed"] [constraint=false]; // "uses" edge
+    "nox_core::rules::RulesContext" -> "nox_core::rules::RulesContext::to_value" [label="owns", color="#000000", style="solid"] [constraint=true]; // "owns" edge
+    "nox_core::rules::RulesContext::to_value" -> "nox_core::rules::RulesContext" [label="uses", color="#7f7f7f", style="dashed"] [constraint=false]; // "uses" edge
+    "nox_core::rules::RulesContext::to_value" -> "serde_json::value::Value" [label="uses", color="#7f7f7f", style="dashed"] [constraint=false]; // "uses" edge
+    "nox_core::rules::is_path_allowed" -> "bool" [label="uses", color="#7f7f7f", style="dashed"] [constraint=false]; // "uses" edge
+    "nox_core::rules::is_path_allowed" -> "char" [label="uses", color="#7f7f7f", style="dashed"] [constraint=false]; // "uses" edge
+    "nox_core::rules::is_path_allowed" -> "nox_core::rules::RulesContext" [label="uses", color="#7f7f7f", style="dashed"] [constraint=false]; // "uses" edge
+    "nox_core::rules::is_path_allowed" -> "str" [label="uses", color="#7f7f7f", style="dashed"] [constraint=false]; // "uses" edge
+    "nox_core::rules::matches_any" -> "bool" [label="uses", color="#7f7f7f", style="dashed"] [constraint=false]; // "uses" edge
+    "nox_core::rules::matches_any" -> "str" [label="uses", color="#7f7f7f", style="dashed"] [constraint=false]; // "uses" edge
+    "nox_core::rules::matches_pattern" -> "bool" [label="uses", color="#7f7f7f", style="dashed"] [constraint=false]; // "uses" edge
+    "nox_core::rules::matches_pattern" -> "char" [label="uses", color="#7f7f7f", style="dashed"] [constraint=false]; // "uses" edge
+    "nox_core::rules::matches_pattern" -> "str" [label="uses", color="#7f7f7f", style="dashed"] [constraint=false]; // "uses" edge
+    "nox_core::rules::parse_rules" -> "bool" [label="uses", color="#7f7f7f", style="dashed"] [constraint=false]; // "uses" edge
+    "nox_core::rules::parse_rules" -> "char" [label="uses", color="#7f7f7f", style="dashed"] [constraint=false]; // "uses" edge
+    "nox_core::rules::parse_rules" -> "nox_core::rules::RulesContext" [label="uses", color="#7f7f7f", style="dashed"] [constraint=false]; // "uses" edge
+    "nox_core::rules::parse_rules" -> "str" [label="uses", color="#7f7f7f", style="dashed"] [constraint=false]; // "uses" edge
+    "nox_core::rules::split_list" -> "char" [label="uses", color="#7f7f7f", style="dashed"] [constraint=false]; // "uses" edge
+    "nox_core::rules::split_list" -> "str" [label="uses", color="#7f7f7f", style="dashed"] [constraint=false]; // "uses" edge
+    "nox_core::runner" -> "nox_core::allowlist::Allowlist" [label="uses", color="#7f7f7f", style="dashed"] [constraint=false]; // "uses" edge
+    "nox_core::runner" -> "nox_core::runner::RunnerError" [label="owns", color="#000000", style="solid"] [constraint=true]; // "owns" edge
+    "nox_core::runner" -> "nox_core::runner::RunnerErrorKind" [label="owns", color="#000000", style="solid"] [constraint=true]; // "owns" edge
+    "nox_core::runner" -> "nox_core::runner::run_command" [label="owns", color="#000000", style="solid"] [constraint=true]; // "owns" edge
+    "nox_core::runner" -> "nox_core::runner::run_command_and_log" [label="owns", color="#000000", style="solid"] [constraint=true]; // "owns" edge
+    "nox_core::runner" -> "nox_core::runner::run_command_and_log_with_timeout" [label="owns", color="#000000", style="solid"] [constraint=true]; // "owns" edge
+    "nox_core::runner::RunnerError" -> "nox_core::runner::RunnerError::new" [label="owns", color="#000000", style="solid"] [constraint=true]; // "owns" edge
+    "nox_core::runner::RunnerError" -> "nox_core::runner::RunnerErrorKind" [label="uses", color="#7f7f7f", style="dashed"] [constraint=false]; // "uses" edge
+    "nox_core::runner::RunnerError::new" -> "nox_core::runner::RunnerError" [label="uses", color="#7f7f7f", style="dashed"] [constraint=false]; // "uses" edge
+    "nox_core::runner::RunnerError::new" -> "nox_core::runner::RunnerErrorKind" [label="uses", color="#7f7f7f", style="dashed"] [constraint=false]; // "uses" edge
+    "nox_core::runner::run_command" -> "bool" [label="uses", color="#7f7f7f", style="dashed"] [constraint=false]; // "uses" edge
+    "nox_core::runner::run_command" -> "nox_core::allowlist::Allowlist" [label="uses", color="#7f7f7f", style="dashed"] [constraint=false]; // "uses" edge
+    "nox_core::runner::run_command" -> "nox_core::runner::RunnerError" [label="uses", color="#7f7f7f", style="dashed"] [constraint=false]; // "uses" edge
+    "nox_core::runner::run_command" -> "nox_core::runner::RunnerErrorKind" [label="uses", color="#7f7f7f", style="dashed"] [constraint=false]; // "uses" edge
+    "nox_core::runner::run_command" -> "str" [label="uses", color="#7f7f7f", style="dashed"] [constraint=false]; // "uses" edge
+    "nox_core::runner::run_command_and_log" -> "nox_core::allowlist::Allowlist" [label="uses", color="#7f7f7f", style="dashed"] [constraint=false]; // "uses" edge
+    "nox_core::runner::run_command_and_log_with_timeout" -> "bool" [label="uses", color="#7f7f7f", style="dashed"] [constraint=false]; // "uses" edge
+    "nox_core::runner::run_command_and_log_with_timeout" -> "i32" [label="uses", color="#7f7f7f", style="dashed"] [constraint=false]; // "uses" edge
+    "nox_core::runner::run_command_and_log_with_timeout" -> "nox_core::allowlist::Allowlist" [label="uses", color="#7f7f7f", style="dashed"] [constraint=false]; // "uses" edge
+    "nox_core::runner::run_command_and_log_with_timeout" -> "nox_core::runner::RunnerError" [label="uses", color="#7f7f7f", style="dashed"] [constraint=false]; // "uses" edge
+    "nox_core::runner::run_command_and_log_with_timeout" -> "nox_core::runner::RunnerErrorKind" [label="uses", color="#7f7f7f", style="dashed"] [constraint=false]; // "uses" edge
+    "nox_core::runner::run_command_and_log_with_timeout" -> "str" [label="uses", color="#7f7f7f", style="dashed"] [constraint=false]; // "uses" edge
+    "nox_core::spec" -> "nox_core::adapter::SpecAdapter" [label="uses", color="#7f7f7f", style="dashed"] [constraint=false]; // "uses" edge
+    "nox_core::spec" -> "nox_core::adapter::YamlSpecAdapter" [label="uses", color="#7f7f7f", style="dashed"] [constraint=false]; // "uses" edge
+    "nox_core::spec" -> "nox_core::spec::Repo" [label="owns", color="#000000", style="solid"] [constraint=true]; // "owns" edge
+    "nox_core::spec" -> "nox_core::spec::Spec" [label="owns", color="#000000", style="solid"] [constraint=true]; // "owns" edge
+    "nox_core::spec" -> "nox_core::spec::Step" [label="owns", color="#000000", style="solid"] [constraint=true]; // "owns" edge
+    "nox_core::spec" -> "nox_core::spec::Workspace" [label="owns", color="#000000", style="solid"] [constraint=true]; // "owns" edge
+    "nox_core::spec" -> "nox_core::spec::load_spec_from_path" [label="owns", color="#000000", style="solid"] [constraint=true]; // "owns" edge
+    "nox_core::spec" -> "nox_core::spec::validate_spec" [label="owns", color="#000000", style="solid"] [constraint=true]; // "owns" edge
+    "nox_core::spec" -> "nox_core::spec::validate_step" [label="owns", color="#000000", style="solid"] [constraint=true]; // "owns" edge
+    "nox_core::spec" -> "nox_core::spec_error::SpecError" [label="uses", color="#7f7f7f", style="dashed"] [constraint=false]; // "uses" edge
+    "nox_core::spec" -> "nox_core::spec_error::SpecErrorCode" [label="uses", color="#7f7f7f", style="dashed"] [constraint=false]; // "uses" edge
+    "nox_core::spec" -> "serde_core::de::Deserialize" [label="uses", color="#7f7f7f", style="dashed"] [constraint=false]; // "uses" edge
+    "nox_core::spec::Spec" -> "nox_core::spec::Repo" [label="uses", color="#7f7f7f", style="dashed"] [constraint=false]; // "uses" edge
+    "nox_core::spec::Spec" -> "nox_core::spec::Workspace" [label="uses", color="#7f7f7f", style="dashed"] [constraint=false]; // "uses" edge
+    "nox_core::spec::load_spec_from_path" -> "nox_core::adapter::YamlSpecAdapter" [label="uses", color="#7f7f7f", style="dashed"] [constraint=false]; // "uses" edge
+    "nox_core::spec::validate_spec" -> "bool" [label="uses", color="#7f7f7f", style="dashed"] [constraint=false]; // "uses" edge
+    "nox_core::spec::validate_spec" -> "i64" [label="uses", color="#7f7f7f", style="dashed"] [constraint=false]; // "uses" edge
+    "nox_core::spec::validate_spec" -> "nox_core::spec::Repo" [label="uses", color="#7f7f7f", style="dashed"] [constraint=false]; // "uses" edge
+    "nox_core::spec::validate_spec" -> "nox_core::spec::Spec" [label="uses", color="#7f7f7f", style="dashed"] [constraint=false]; // "uses" edge
+    "nox_core::spec::validate_spec" -> "nox_core::spec::Step" [label="uses", color="#7f7f7f", style="dashed"] [constraint=false]; // "uses" edge
+    "nox_core::spec::validate_spec" -> "nox_core::spec::Workspace" [label="uses", color="#7f7f7f", style="dashed"] [constraint=false]; // "uses" edge
+    "nox_core::spec::validate_spec" -> "nox_core::spec_error::SpecError" [label="uses", color="#7f7f7f", style="dashed"] [constraint=false]; // "uses" edge
+    "nox_core::spec::validate_spec" -> "nox_core::spec_error::SpecErrorCode" [label="uses", color="#7f7f7f", style="dashed"] [constraint=false]; // "uses" edge
+    "nox_core::spec::validate_spec" -> "str" [label="uses", color="#7f7f7f", style="dashed"] [constraint=false]; // "uses" edge
+    "nox_core::spec::validate_step" -> "bool" [label="uses", color="#7f7f7f", style="dashed"] [constraint=false]; // "uses" edge
+    "nox_core::spec::validate_step" -> "i64" [label="uses", color="#7f7f7f", style="dashed"] [constraint=false]; // "uses" edge
+    "nox_core::spec::validate_step" -> "nox_core::spec::Step" [label="uses", color="#7f7f7f", style="dashed"] [constraint=false]; // "uses" edge
+    "nox_core::spec::validate_step" -> "nox_core::spec_error::SpecError" [label="uses", color="#7f7f7f", style="dashed"] [constraint=false]; // "uses" edge
+    "nox_core::spec::validate_step" -> "nox_core::spec_error::SpecErrorCode" [label="uses", color="#7f7f7f", style="dashed"] [constraint=false]; // "uses" edge
+    "nox_core::spec::validate_step" -> "str" [label="uses", color="#7f7f7f", style="dashed"] [constraint=false]; // "uses" edge
+    "nox_core::spec_error" -> "nox_core::spec_error::SpecError" [label="owns", color="#000000", style="solid"] [constraint=true]; // "owns" edge
+    "nox_core::spec_error" -> "nox_core::spec_error::SpecErrorCode" [label="owns", color="#000000", style="solid"] [constraint=true]; // "owns" edge
+    "nox_core::spec_error::SpecError" -> "nox_core::spec_error::SpecError::new" [label="owns", color="#000000", style="solid"] [constraint=true]; // "owns" edge
+    "nox_core::spec_error::SpecError" -> "nox_core::spec_error::SpecErrorCode" [label="uses", color="#7f7f7f", style="dashed"] [constraint=false]; // "uses" edge
+    "nox_core::spec_error::SpecError::new" -> "nox_core::spec_error::SpecError" [label="uses", color="#7f7f7f", style="dashed"] [constraint=false]; // "uses" edge
+    "nox_core::spec_error::SpecError::new" -> "nox_core::spec_error::SpecErrorCode" [label="uses", color="#7f7f7f", style="dashed"] [constraint=false]; // "uses" edge
+    "nox_core::state" -> "nox_core::state::RunState" [label="owns", color="#000000", style="solid"] [constraint=true]; // "owns" edge
+    "nox_core::state" -> "serde_core::de::Deserialize" [label="uses", color="#7f7f7f", style="dashed"] [constraint=false]; // "uses" edge
+    "nox_core::state" -> "serde_core::ser::Serialize" [label="uses", color="#7f7f7f", style="dashed"] [constraint=false]; // "uses" edge
+    "nox_core::state::RunState" -> "nox_core::state::RunState::path_for_run" [label="owns", color="#000000", style="solid"] [constraint=true]; // "owns" edge
+    "nox_core::state::RunState" -> "nox_core::state::RunState::read_from" [label="owns", color="#000000", style="solid"] [constraint=true]; // "owns" edge
+    "nox_core::state::RunState" -> "nox_core::state::RunState::write_to" [label="owns", color="#000000", style="solid"] [constraint=true]; // "owns" edge
+    "nox_core::state::RunState::path_for_run" -> "str" [label="uses", color="#7f7f7f", style="dashed"] [constraint=false]; // "uses" edge
+    "nox_core::state::RunState::read_from" -> "str" [label="uses", color="#7f7f7f", style="dashed"] [constraint=false]; // "uses" edge
+    "nox_core::state::RunState::read_from" -> "u8" [label="uses", color="#7f7f7f", style="dashed"] [constraint=false]; // "uses" edge
+    "nox_core::state::RunState::write_to" -> "bool" [label="uses", color="#7f7f7f", style="dashed"] [constraint=false]; // "uses" edge
+    "nox_core::state::RunState::write_to" -> "nox_core::state::RunState" [label="uses", color="#7f7f7f", style="dashed"] [constraint=false]; // "uses" edge
+    "nox_core::state::RunState::write_to" -> "str" [label="uses", color="#7f7f7f", style="dashed"] [constraint=false]; // "uses" edge
+    "nox_core::tool" -> "nox_core::rules::RulesContext" [label="uses", color="#7f7f7f", style="dashed"] [constraint=false]; // "uses" edge
+    "nox_core::tool" -> "nox_core::tool::ToolContext" [label="owns", color="#000000", style="solid"] [constraint=true]; // "owns" edge
+    "nox_core::tool" -> "serde_json::value::Value" [label="uses", color="#7f7f7f", style="dashed"] [constraint=false]; // "uses" edge
+    "nox_core::worktree" -> "nox_core::worktree::Worktree" [label="owns", color="#000000", style="solid"] [constraint=true]; // "owns" edge
+    "nox_core::worktree" -> "nox_core::worktree::WorktreeError" [label="owns", color="#000000", style="solid"] [constraint=true]; // "owns" edge
+    "nox_core::worktree" -> "nox_core::worktree::WorktreeExecutionLog" [label="owns", color="#000000", style="solid"] [constraint=true]; // "owns" edge
+    "nox_core::worktree" -> "nox_core::worktree::copy_if_needed" [label="owns", color="#000000", style="solid"] [constraint=true]; // "owns" edge
+    "nox_core::worktree" -> "nox_core::worktree::create_session_worktree" [label="owns", color="#000000", style="solid"] [constraint=true]; // "owns" edge
+    "nox_core::worktree" -> "nox_core::worktree::create_worktree" [label="owns", color="#000000", style="solid"] [constraint=true]; // "owns" edge
+    "nox_core::worktree" -> "nox_core::worktree::execute_worktree_ops" [label="owns", color="#000000", style="solid"] [constraint=true]; // "owns" edge
+    "nox_core::worktree" -> "nox_core::worktree::link_if_needed" [label="owns", color="#000000", style="solid"] [constraint=true]; // "owns" edge
+    "nox_core::worktree" -> "nox_core::worktree::normalize_target_path" [label="owns", color="#000000", style="solid"] [constraint=true]; // "owns" edge
+    "nox_core::worktree" -> "nox_core::worktree::remove_session_worktree" [label="owns", color="#000000", style="solid"] [constraint=true]; // "owns" edge
+    "nox_core::worktree" -> "nox_core::worktree::session_branch_exists" [label="owns", color="#000000", style="solid"] [constraint=true]; // "owns" edge
+    "nox_core::worktree" -> "nox_core::worktree::session_branch_name" [label="owns", color="#000000", style="solid"] [constraint=true]; // "owns" edge
+    "nox_core::worktree" -> "nox_core::worktree::session_worktree_path" [label="owns", color="#000000", style="solid"] [constraint=true]; // "owns" edge
+    "nox_core::worktree" -> "nox_core::worktree::worktree_hooks" [label="owns", color="#000000", style="solid"] [constraint=true]; // "owns" edge
+    "nox_core::worktree" -> "nox_core::worktree::worktree_hooks::WorktreeHookRequest" [label="uses", color="#7f7f7f", style="dashed"] [constraint=false]; // "uses" edge
+    "nox_core::worktree" -> "nox_core::worktree::worktree_hooks::WorktreeOp" [label="uses", color="#7f7f7f", style="dashed"] [constraint=false]; // "uses" edge
+    "nox_core::worktree::WorktreeError" -> "nox_core::worktree::WorktreeError::new" [label="owns", color="#000000", style="solid"] [constraint=true]; // "owns" edge
+    "nox_core::worktree::WorktreeError::new" -> "nox_core::worktree::WorktreeError" [label="uses", color="#7f7f7f", style="dashed"] [constraint=false]; // "uses" edge
+    "nox_core::worktree::copy_if_needed" -> "bool" [label="uses", color="#7f7f7f", style="dashed"] [constraint=false]; // "uses" edge
+    "nox_core::worktree::copy_if_needed" -> "nox_core::worktree::WorktreeError" [label="uses", color="#7f7f7f", style="dashed"] [constraint=false]; // "uses" edge
+    "nox_core::worktree::copy_if_needed" -> "str" [label="uses", color="#7f7f7f", style="dashed"] [constraint=false]; // "uses" edge
+    "nox_core::worktree::create_session_worktree" -> "bool" [label="uses", color="#7f7f7f", style="dashed"] [constraint=false]; // "uses" edge
+    "nox_core::worktree::create_session_worktree" -> "nox_core::worktree::Worktree" [label="uses", color="#7f7f7f", style="dashed"] [constraint=false]; // "uses" edge
+    "nox_core::worktree::create_session_worktree" -> "nox_core::worktree::WorktreeError" [label="uses", color="#7f7f7f", style="dashed"] [constraint=false]; // "uses" edge
+    "nox_core::worktree::create_session_worktree" -> "str" [label="uses", color="#7f7f7f", style="dashed"] [constraint=false]; // "uses" edge
+    "nox_core::worktree::create_worktree" -> "bool" [label="uses", color="#7f7f7f", style="dashed"] [constraint=false]; // "uses" edge
+    "nox_core::worktree::create_worktree" -> "nox_core::worktree::Worktree" [label="uses", color="#7f7f7f", style="dashed"] [constraint=false]; // "uses" edge
+    "nox_core::worktree::create_worktree" -> "nox_core::worktree::WorktreeError" [label="uses", color="#7f7f7f", style="dashed"] [constraint=false]; // "uses" edge
+    "nox_core::worktree::create_worktree" -> "str" [label="uses", color="#7f7f7f", style="dashed"] [constraint=false]; // "uses" edge
+    "nox_core::worktree::execute_worktree_ops" -> "bool" [label="uses", color="#7f7f7f", style="dashed"] [constraint=false]; // "uses" edge
+    "nox_core::worktree::execute_worktree_ops" -> "i32" [label="uses", color="#7f7f7f", style="dashed"] [constraint=false]; // "uses" edge
+    "nox_core::worktree::execute_worktree_ops" -> "nox_core::worktree::WorktreeError" [label="uses", color="#7f7f7f", style="dashed"] [constraint=false]; // "uses" edge
+    "nox_core::worktree::execute_worktree_ops" -> "nox_core::worktree::WorktreeExecutionLog" [label="uses", color="#7f7f7f", style="dashed"] [constraint=false]; // "uses" edge
+    "nox_core::worktree::execute_worktree_ops" -> "nox_core::worktree::worktree_hooks::WorktreeOp" [label="uses", color="#7f7f7f", style="dashed"] [constraint=false]; // "uses" edge
+    "nox_core::worktree::link_if_needed" -> "bool" [label="uses", color="#7f7f7f", style="dashed"] [constraint=false]; // "uses" edge
+    "nox_core::worktree::link_if_needed" -> "nox_core::worktree::WorktreeError" [label="uses", color="#7f7f7f", style="dashed"] [constraint=false]; // "uses" edge
+    "nox_core::worktree::link_if_needed" -> "str" [label="uses", color="#7f7f7f", style="dashed"] [constraint=false]; // "uses" edge
+    "nox_core::worktree::normalize_target_path" -> "bool" [label="uses", color="#7f7f7f", style="dashed"] [constraint=false]; // "uses" edge
+    "nox_core::worktree::normalize_target_path" -> "nox_core::worktree::WorktreeError" [label="uses", color="#7f7f7f", style="dashed"] [constraint=false]; // "uses" edge
+    "nox_core::worktree::normalize_target_path" -> "str" [label="uses", color="#7f7f7f", style="dashed"] [constraint=false]; // "uses" edge
+    "nox_core::worktree::remove_session_worktree" -> "bool" [label="uses", color="#7f7f7f", style="dashed"] [constraint=false]; // "uses" edge
+    "nox_core::worktree::remove_session_worktree" -> "nox_core::worktree::WorktreeError" [label="uses", color="#7f7f7f", style="dashed"] [constraint=false]; // "uses" edge
+    "nox_core::worktree::remove_session_worktree" -> "str" [label="uses", color="#7f7f7f", style="dashed"] [constraint=false]; // "uses" edge
+    "nox_core::worktree::session_branch_exists" -> "nox_core::worktree::WorktreeError" [label="uses", color="#7f7f7f", style="dashed"] [constraint=false]; // "uses" edge
+    "nox_core::worktree::session_branch_exists" -> "str" [label="uses", color="#7f7f7f", style="dashed"] [constraint=false]; // "uses" edge
+    "nox_core::worktree::session_branch_name" -> "str" [label="uses", color="#7f7f7f", style="dashed"] [constraint=false]; // "uses" edge
+    "nox_core::worktree::session_worktree_path" -> "str" [label="uses", color="#7f7f7f", style="dashed"] [constraint=false]; // "uses" edge
+    "nox_core::worktree::worktree_hooks" -> "nox_core::worktree::worktree_hooks::WorktreeHookRequest" [label="owns", color="#000000", style="solid"] [constraint=true]; // "owns" edge
+    "nox_core::worktree::worktree_hooks" -> "nox_core::worktree::worktree_hooks::WorktreeOp" [label="owns", color="#000000", style="solid"] [constraint=true]; // "owns" edge
+
+}

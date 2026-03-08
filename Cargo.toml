@@ -1,0 +1,3 @@
+[workspace]
+members = ["crates/nox-core", "crates/noxd", "crates/nox", "crates/nox-worktree", "crates/nox-secrets", "crates/nox-session", "crates/nox-cli"]
+resolver = "2"

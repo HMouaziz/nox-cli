@@ -1,0 +1,8 @@
+digraph workspace {
+  rankdir=LR;
+  "nox-core";
+  "noxd";
+  "nox";
+  "nox-worktree";
+  "noxd" -> "nox-core";
+}

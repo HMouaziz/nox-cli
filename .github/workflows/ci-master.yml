@@ -1,0 +1,183 @@
+name: ci-master
+
+on:
+  push:
+    branches:
+      - master
+
+jobs:
+  build:
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - os: windows-latest
+            target: x86_64-pc-windows-msvc
+            artifact: nox-windows-x86_64
+            binary_path: target/x86_64-pc-windows-msvc/release/nox.exe
+          - os: macos-latest
+            target: x86_64-apple-darwin
+            artifact: nox-macos-x86_64
+            binary_path: target/x86_64-apple-darwin/release/nox
+          - os: macos-latest
+            target: aarch64-apple-darwin
+            artifact: nox-macos-aarch64
+            binary_path: target/aarch64-apple-darwin/release/nox
+          - os: ubuntu-latest
+            target: x86_64-unknown-linux-gnu
+            artifact: nox-linux-x86_64
+            binary_path: target/x86_64-unknown-linux-gnu/release/nox
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Install Rust
+        uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: ${{ matrix.target }}
+
+      - name: Build
+        shell: bash
+        run: cargo build --release --target ${{ matrix.target }}
+
+      - name: Upload artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: ${{ matrix.artifact }}
+          path: ${{ matrix.binary_path }}
+
+  release:
+    runs-on: ubuntu-latest
+    needs: build
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Set release context
+        shell: bash
+        run: |
+          set -euo pipefail
+          VERSION=$(python -c "import tomllib, pathlib; print(tomllib.loads(pathlib.Path('crates/nox/Cargo.toml').read_text())['package']['version'])")
+          if [ -z "$VERSION" ]; then
+            echo "Could not determine version"
+            exit 1
+          fi
+          echo "VERSION=$VERSION" >> "$GITHUB_ENV"
+          echo "REPO=${GITHUB_REPOSITORY_OWNER}/nox-cli" >> "$GITHUB_ENV"
+          echo "INTERNAL_SHA=${GITHUB_SHA}" >> "$GITHUB_ENV"
+
+      - name: Fail if tag exists or version unchanged
+        shell: bash
+        env:
+          NOX_BUILD_TOKEN: ${{ secrets.NOX_BUILD_TOKEN }}
+        run: |
+          set -euo pipefail
+          TAG="v${VERSION}"
+          REMOTE="https://x-access-token:${NOX_BUILD_TOKEN}@github.com/${REPO}.git"
+          if git ls-remote --tags "$REMOTE" "refs/tags/${TAG}" | grep -q .; then
+            echo "Tag already exists: ${TAG}"
+            exit 1
+          fi
+
+      - name: Export filtered source
+        shell: bash
+        run: |
+          set -euo pipefail
+          rm -rf export
+          mkdir -p export
+          rsync -a --delete \
+            --exclude ".git/" \
+            --exclude "specs/" \
+            --exclude "AGENTS.md" \
+            ./ export/
+          rm -rf export/.git
+
+      - name: Validate export excludes SDD files
+        shell: bash
+        run: |
+          set -euo pipefail
+          if find export -path "*/specs/*" | grep -q .; then
+            echo "Export contains specs directory"
+            exit 1
+          fi
+          if test -f export/AGENTS.md; then
+            echo "Export contains AGENTS.md"
+            exit 1
+          fi
+
+      - name: Write release metadata
+        shell: bash
+        run: |
+          set -euo pipefail
+          cat > export/RELEASE-METADATA.json <<EOF
+          {
+            "version": "${VERSION}",
+            "internal_commit": "${INTERNAL_SHA}",
+            "internal_branch": "master",
+            "exported_at": "$(date -u +"%Y-%m-%dT%H:%M:%SZ")"
+          }
+          EOF
+
+      - name: Push export to public repo
+        shell: bash
+        env:
+          NOX_BUILD_TOKEN: ${{ secrets.NOX_BUILD_TOKEN }}
+        run: |
+          set -euo pipefail
+          REMOTE="https://x-access-token:${NOX_BUILD_TOKEN}@github.com/${REPO}.git"
+          cd export
+          git init
+          git config user.name "nox-ci"
+          git config user.email "ci@nox.dev"
+          git add -A
+          git commit -m "release: nox v${VERSION} (src ${INTERNAL_SHA})"
+          git branch -M master
+          if git remote | grep -q '^origin$'; then
+            git remote set-url origin "$REMOTE"
+          else
+            git remote add origin "$REMOTE"
+          fi
+          git push origin master
+
+      - name: Download build artifacts
+        uses: actions/download-artifact@v4
+        with:
+          path: dist
+
+      - name: List release artifacts
+        shell: bash
+        run: |
+          set -euo pipefail
+          find dist -type f
+
+      - name: Prepare release assets
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p release-assets
+          cp dist/nox-linux-x86_64/nox release-assets/nox-linux-x86_64
+          cp dist/nox-macos-x86_64/nox release-assets/nox-macos-x86_64
+          cp dist/nox-macos-aarch64/nox release-assets/nox-macos-aarch64
+          cp dist/nox-windows-x86_64/nox.exe release-assets/nox-windows-x86_64.exe
+          find release-assets -maxdepth 1 -type f -print
+
+      - name: Create release in public repo
+        shell: bash
+        env:
+          GH_TOKEN: ${{ secrets.NOX_BUILD_TOKEN }}
+          GITHUB_TOKEN: ${{ secrets.NOX_BUILD_TOKEN }}
+        run: |
+          set -euo pipefail
+          TAG="v${VERSION}"
+          gh api "repos/${REPO}" >/dev/null
+          gh release create "$TAG" \
+            --repo "${REPO}" \
+            --title "nox ${VERSION}" \
+            --notes "Automated release ${VERSION}"
+
+          gh release upload "$TAG" \
+            --repo "${REPO}" \
+            --clobber \
+            release-assets/*

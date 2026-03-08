@@ -1,0 +1,6 @@
+version: "0.1"
+name: "demo"
+modules:
+  - id: "mystery"
+    kind: "unknown_kind"
+    inputs: {}

@@ -1,0 +1,10 @@
+version: "0.1"
+name: "demo"
+modules:
+  - id: "print-hello"
+    kind: "print"
+    inputs:
+      message: "hello"
+  - id: "time-now"
+    kind: "time"
+    inputs: {}
