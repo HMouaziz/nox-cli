@@ -1,0 +1,2 @@
+dependency_install:
+  command: "__SUCCESS_CMD__"

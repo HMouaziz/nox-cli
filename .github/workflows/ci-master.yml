@@ -127,19 +127,48 @@ jobs:
         run: |
           set -euo pipefail
           REMOTE="https://x-access-token:${NOX_BUILD_TOKEN}@github.com/${REPO}.git"
-          cd export
-          git init
+          rm -rf public-repo
+
+          # Always base on the latest remote master to avoid non-fast-forward rejects.
+          if git clone --depth 1 --branch master "$REMOTE" public-repo; then
+            true
+          else
+            mkdir -p public-repo
+            cd public-repo
+            git init
+            git checkout --orphan master
+            cd ..
+          fi
+
+          rsync -a --delete \
+            --exclude ".git/" \
+            export/ public-repo/
+
+          cd public-repo
           git config user.name "nox-ci"
           git config user.email "ci@nox.dev"
           git add -A
-          git commit -m "release: nox v${VERSION} (src ${INTERNAL_SHA})"
-          git branch -M master
-          if git remote | grep -q '^origin$'; then
-            git remote set-url origin "$REMOTE"
-          else
-            git remote add origin "$REMOTE"
+
+          if git diff --cached --quiet; then
+            echo "No export changes to commit; skipping push."
+            exit 0
           fi
-          git push origin master
+
+          git commit -m "release: nox v${VERSION} (src ${INTERNAL_SHA})"
+
+          # Retry push in case another automation writes to master concurrently.
+          for attempt in 1 2 3; do
+            if git push origin master; then
+              echo "Push succeeded on attempt ${attempt}"
+              exit 0
+            fi
+            echo "Push rejected (attempt ${attempt}); rebasing on latest origin/master and retrying..."
+            git fetch origin master
+            git rebase origin/master
+          done
+
+          echo "Failed to push export to public repo after retries."
+          exit 1
 
       - name: Download build artifacts
         uses: actions/download-artifact@v4

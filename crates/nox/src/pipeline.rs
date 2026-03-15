@@ -1,6 +1,9 @@
 use reqwest::Client;
 use serde::{Deserialize, Serialize};
 use std::path::Path;
+use crate::output::style;
+use crate::output::progress;
+use std::time::Instant;
 
 #[derive(Debug, clap::Subcommand)]
 pub enum PipelineCommands {
@@ -54,10 +57,18 @@ pub async fn execute(
                 return Err(format!("pipeline init refused: file exists at {path}").into());
             }
             std::fs::write(&path, template)?;
-            println!("pipeline initialized at {}", path);
+            println!(
+                "{} {} {}",
+                style::info("pipeline"),
+                style::success("initialized at"),
+                style::path(&path)
+            );
         }
         PipelineCommands::Run { config, spec } => {
             validate_run_args(&config, &spec)?;
+            let stage = "run_request";
+            progress::start("pipeline", stage);
+            let started = Instant::now();
             let resp = client
                 .post(format!("{base}/runs"))
                 .json(&RunRequest {
@@ -66,10 +77,12 @@ pub async fn execute(
                 .send()
                 .await?;
             if !resp.status().is_success() {
+                progress::end("pipeline", stage, "failed", started.elapsed().as_millis());
                 return Err(format!("pipeline run failed with status {}", resp.status()).into());
             }
             let data: RunResponse = resp.json().await?;
-            println!("run_id={}", data.run_id);
+            progress::end("pipeline", stage, "done", started.elapsed().as_millis());
+            println!("{}={}", style::key("run_id"), style::id(&data.run_id));
         }
         PipelineCommands::Status { run_id } => {
             let status_resp = client.get(format!("{base}/runs/{run_id}")).send().await?;
@@ -84,18 +97,30 @@ pub async fn execute(
             let status: StatusResponse = status_resp.json().await?;
             let finished = status.finished_at.unwrap_or_else(|| "-".to_string());
             println!(
-                "run_id={} status={} started_at={} finished_at={}",
-                status.run_id, status.status, status.started_at, finished
+                "{}={} {}={} {}={} {}={}",
+                style::key("run_id"),
+                style::id(&status.run_id),
+                style::key("status"),
+                status.status,
+                style::key("started_at"),
+                status.started_at,
+                style::key("finished_at"),
+                finished
             );
 
             let logs_resp = client.get(format!("{base}/runs/{run_id}/logs")).send().await?;
             if logs_resp.status().is_success() {
                 let logs: LogsResponse = logs_resp.json().await?;
                 for (name, contents) in logs.logs {
-                    println!("module_output[{}]={}", name, contents.trim_end());
+                    println!(
+                        "{}[{}]={}",
+                        style::key("module_output"),
+                        style::id(&name),
+                        contents.trim_end()
+                    );
                 }
             } else {
-                println!("module_output=unavailable");
+                println!("{}={}", style::key("module_output"), style::warn("unavailable"));
             }
         }
     }

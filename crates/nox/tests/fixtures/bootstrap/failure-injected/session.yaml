@@ -1,0 +1,4 @@
+secrets_copy:
+  command: "__FAIL_CMD__"
+dependency_install:
+  command: "__SUCCESS_CMD__"

@@ -76,14 +76,59 @@ pub fn create_worktree(repo_root: &Path, run_id: &str) -> Result<Worktree, Workt
 }
 
 pub fn session_worktree_path(repo_root: &Path, session_id: &str) -> PathBuf {
+    session_root_path(repo_root, session_id).join("worktree")
+}
+
+pub fn session_root_path(repo_root: &Path, session_id: &str) -> PathBuf {
     repo_root
         .join(".nox")
-        .join("worktrees")
+        .join("sessions")
         .join(session_id)
 }
 
 pub fn session_branch_name(session_id: &str) -> String {
     format!("nox/{}", session_id)
+}
+
+pub fn validate_session_id(session_id: &str) -> Result<(), WorktreeError> {
+    if session_id.is_empty() {
+        return Err(WorktreeError::new("session id cannot be empty"));
+    }
+    if !session_id
+        .chars()
+        .all(|c| c.is_ascii_alphanumeric() || matches!(c, '.' | '_' | '-'))
+    {
+        return Err(WorktreeError::new(
+            "invalid session id: expected [a-zA-Z0-9._-]+",
+        ));
+    }
+    Ok(())
+}
+
+pub fn validate_session_paths(repo_root: &Path, session_id: &str) -> Result<(), WorktreeError> {
+    validate_session_id(session_id)?;
+    let canonical_repo_root = repo_root.canonicalize().map_err(|err| {
+        WorktreeError::new(format!(
+            "failed to canonicalize repo root '{}': {err}",
+            repo_root.display()
+        ))
+    })?;
+    let expected_session_root = canonical_repo_root
+        .join(".nox")
+        .join("sessions")
+        .join(session_id);
+    let expected_worktree = expected_session_root.join("worktree");
+    if !expected_worktree.starts_with(&expected_session_root) {
+        return Err(WorktreeError::new(
+            "path guard failed: worktree path escaped session root",
+        ));
+    }
+    if !expected_session_root.starts_with(&canonical_repo_root.join(".nox").join("sessions")) {
+        return Err(WorktreeError::new(
+            "path guard failed: session root escaped repo .nox/sessions",
+        ));
+    }
+    Ok(())
 }
 
 pub fn session_branch_exists(
@@ -107,12 +152,25 @@ pub fn create_session_worktree(
     repo_root: &Path,
     session_id: &str,
 ) -> Result<Worktree, WorktreeError> {
+    validate_session_paths(repo_root, session_id)?;
     let git_dir = repo_root.join(".git");
     if !git_dir.exists() {
         return Err(WorktreeError::new("not a git repository"));
     }
 
     let worktree_path = session_worktree_path(repo_root, session_id);
+    if worktree_path.exists() {
+        return Err(WorktreeError::new(format!(
+            "session worktree already exists at {}",
+            worktree_path.display()
+        )));
+    }
+    if session_branch_exists(repo_root, session_id)? {
+        return Err(WorktreeError::new(format!(
+            "session branch already exists: {}",
+            session_branch_name(session_id)
+        )));
+    }
     if let Some(parent) = worktree_path.parent() {
         std::fs::create_dir_all(parent).map_err(|err| {
             WorktreeError::new(format!("failed to create worktree directory: {err}"))
@@ -128,13 +186,15 @@ pub fn create_session_worktree(
         .arg("-b")
         .arg(branch)
         .arg(&worktree_path)
-        .status()
+        .output()
         .map_err(|err| WorktreeError::new(format!("failed to run git worktree add: {err}")))?;
 
-    if !status.success() {
+    if !status.status.success() {
+        let stderr = String::from_utf8_lossy(&status.stderr).trim().to_string();
         return Err(WorktreeError::new(format!(
-            "git worktree add failed with status: {}",
-            status
+            "git worktree add failed with status: {}: {}",
+            status.status,
+            stderr
         )));
     }
 
@@ -145,6 +205,15 @@ pub fn create_session_worktree(
 }
 
 pub fn remove_session_worktree(repo_root: &Path, session_id: &str) -> Result<(), WorktreeError> {
+    remove_session_worktree_with_policy(repo_root, session_id, true)
+}
+
+pub fn remove_session_worktree_with_policy(
+    repo_root: &Path,
+    session_id: &str,
+    delete_branch: bool,
+) -> Result<(), WorktreeError> {
+    validate_session_paths(repo_root, session_id)?;
     let worktree_path = session_worktree_path(repo_root, session_id);
     if worktree_path.exists() {
         let status = Command::new("git")
@@ -165,7 +234,7 @@ pub fn remove_session_worktree(repo_root: &Path, session_id: &str) -> Result<(),
         }
     }
 
-    if session_branch_exists(repo_root, session_id)? {
+    if delete_branch && session_branch_exists(repo_root, session_id)? {
         let branch = session_branch_name(session_id);
         let status = Command::new("git")
             .arg("-C")
