@@ -26,6 +26,13 @@ pub struct PersistedSessionState {
     pub bootstrap_steps: Vec<PersistedBootstrapStep>,
 }
 
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct EnvStateMarker {
+    pub manager: String,
+    pub lockfile_hash: String,
+    pub toolchain_fingerprint: String,
+}
+
 pub fn read_state(path: &Path) -> Result<PersistedSessionState, String> {
     let raw = std::fs::read_to_string(path)
         .map_err(|err| format!("failed to read state file '{}': {err}", path.display()))?;
@@ -146,6 +153,43 @@ pub fn write_state(path: &Path, state: &PersistedSessionState) -> Result<(), Str
 
     std::fs::write(path, json)
         .map_err(|err| format!("failed to write state file '{}': {err}", path.display()))
+}
+
+pub fn read_env_state_marker(path: &Path) -> Result<EnvStateMarker, String> {
+    let raw = std::fs::read_to_string(path)
+        .map_err(|err| format!("failed to read env marker '{}': {err}", path.display()))?;
+    let manager = parse_json_string_field(&raw, "manager")
+        .ok_or_else(|| format!("failed to parse env marker '{}': missing manager", path.display()))?;
+    let lockfile_hash = parse_json_string_field(&raw, "lockfile_hash")
+        .ok_or_else(|| format!("failed to parse env marker '{}': missing lockfile_hash", path.display()))?;
+    let toolchain_fingerprint = parse_json_string_field(&raw, "toolchain_fingerprint")
+        .ok_or_else(|| format!("failed to parse env marker '{}': missing toolchain_fingerprint", path.display()))?;
+
+    Ok(EnvStateMarker {
+        manager: json_unescape(&manager),
+        lockfile_hash: json_unescape(&lockfile_hash),
+        toolchain_fingerprint: json_unescape(&toolchain_fingerprint),
+    })
+}
+
+pub fn write_env_state_marker(path: &Path, marker: &EnvStateMarker) -> Result<(), String> {
+    if let Some(parent) = path.parent() {
+        std::fs::create_dir_all(parent).map_err(|err| {
+            format!(
+                "failed to create env marker directory '{}': {err}",
+                parent.display()
+            )
+        })?;
+    }
+
+    let json = format!(
+        "{{\n  \"manager\": \"{}\",\n  \"lockfile_hash\": \"{}\",\n  \"toolchain_fingerprint\": \"{}\"\n}}\n",
+        json_escape(&marker.manager),
+        json_escape(&marker.lockfile_hash),
+        json_escape(&marker.toolchain_fingerprint),
+    );
+    std::fs::write(path, json)
+        .map_err(|err| format!("failed to write env marker '{}': {err}", path.display()))
 }
 
 fn parse_json_string_field(doc: &str, key: &str) -> Option<String> {

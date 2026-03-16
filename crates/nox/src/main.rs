@@ -1,7 +1,7 @@
 use std::env;
 use std::path::{Path, PathBuf};
 use std::process::Command;
-use std::time::{SystemTime, UNIX_EPOCH};
+use std::time::{Instant, SystemTime, UNIX_EPOCH};
 
 use clap::{Parser, Subcommand};
 use reqwest::Client;
@@ -69,19 +69,29 @@ enum Commands {
 
 #[derive(Subcommand)]
 enum SessionCommands {
-    /// Start or resume a session worktree.
+    /// Start, recover, or resume a session worktree.
     ///
     /// Bootstrap defaults:
     /// - If `.nox/session.yaml` is missing, bootstrap runs zero steps.
     /// - Output includes `bootstrap_status=skipped bootstrap_steps=0`.
     /// - Required bootstrap steps fail-fast on first failure.
+    ///
+    /// Recover/resume contract:
+    /// - `--resume` requires `--id` and is valid only for an existing active binding.
+    /// - `--recover` requires `--branch` and is valid only for prior inactive branch state.
+    ///
+    /// Worktree root precedence:
+    /// `--worktree-root` > `.nox/session.yaml` > `~/.config/nox/config.toml` > `<repo-parent>/.nox-worktrees/<repo-name>/`.
     Start {
         /// Explicit session id. If omitted, nox generates one.
         #[arg(long)]
         id: Option<String>,
-        /// Reopen an existing closed/failed session id.
+        /// Resume an existing active session id (requires --id).
         #[arg(long, default_value_t = false)]
         resume: bool,
+        /// Recover an existing branch with prior inactive session state (requires --branch).
+        #[arg(long, default_value_t = false)]
+        recover: bool,
         /// Launch a child shell in the created worktree (interactive rich mode only).
         #[arg(long, default_value_t = false)]
         open_shell: bool,
@@ -91,9 +101,29 @@ enum SessionCommands {
         /// Absolute repo path. If omitted, repo is inferred from current directory.
         #[arg(long)]
         repo: Option<String>,
+        /// Absolute worktree root path override.
+        #[arg(long)]
+        worktree_root: Option<String>,
         /// Optional session config path. Defaults to <repo>/.nox/session.yaml.
         #[arg(long)]
         config: Option<String>,
+    },
+    /// Run deterministic readiness diagnostics for a session id.
+    ///
+    /// Plain output contract:
+    /// `check=<...> status=<pass|warn|fail> detail=<...>` in deterministic order.
+    ///
+    /// Exit semantics:
+    /// - all pass -> 0
+    /// - warn only -> 0
+    /// - any fail -> 1
+    Doctor {
+        /// Session id to validate.
+        #[arg(long)]
+        id: String,
+        /// Absolute repo path. If omitted, repo is inferred from current directory.
+        #[arg(long)]
+        repo: Option<String>,
     },
     /// Show session state for one session (`--id`) or list active sessions for repo.
     Status {
@@ -148,6 +178,40 @@ struct LogsResponse {
 struct StopResponse {
     run_id: String,
     status: String,
+}
+
+const DOCTOR_SCHEMA_VERSION: u32 = 1;
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+enum DoctorCheckName {
+    SessionBinding,
+    WorktreePath,
+    GitWorktreeIntegrity,
+    Toolchain,
+    EnvSourceOfTruth,
+    EnvMarker,
+    StateIntegrity,
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+enum DoctorCheckStatus {
+    Pass,
+    Warn,
+    Fail,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq)]
+struct DoctorCheck {
+    name: DoctorCheckName,
+    status: DoctorCheckStatus,
+    detail: String,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq)]
+struct DoctorReport {
+    schema_version: u32,
+    session_id: String,
+    checks: Vec<DoctorCheck>,
 }
 
 fn daemon_url() -> String {
@@ -219,17 +283,21 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
                 SessionCommands::Start {
                     id,
                     resume,
+                    recover,
                     open_shell,
                     branch,
                     repo,
+                    worktree_root,
                     config,
                 } => {
                     run_session_start(
                         id.as_deref(),
                         resume,
+                        recover,
                         open_shell,
                         branch.as_deref(),
                         repo.as_deref(),
+                        worktree_root.as_deref(),
                         config.as_deref(),
                     )
                         .map_err(std::io::Error::other)?;
@@ -245,6 +313,14 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
                     run_session_quit(id.as_deref(), repo.as_deref(), delete_branch)
                         .map_err(std::io::Error::other)?;
                 }
+                SessionCommands::Doctor { id, repo } => {
+                    let report = run_session_doctor(&id, repo.as_deref())
+                        .map_err(std::io::Error::other)?;
+                    render_doctor_report(&report);
+                    if doctor_has_failures(&report) {
+                        std::process::exit(1);
+                    }
+                }
             }
         }
     }
@@ -255,128 +331,243 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
 fn run_session_start(
     session_id_arg: Option<&str>,
     resume: bool,
+    recover: bool,
     open_shell: bool,
     branch_arg: Option<&str>,
     repo_arg: Option<&str>,
+    worktree_root_arg: Option<&str>,
     config_arg: Option<&str>,
 ) -> Result<(), String> {
-    session_reconcile::validate_resume_entry(session_id_arg, resume)?;
-
-    let (repo_root, repo_inferred) = resolve_repo_root_with_source(repo_arg)?;
-    if repo_inferred {
-        println!(
-            "{}={}",
-            output::style::key("inferred_repo"),
-            output::style::path(&repo_root.display().to_string())
-        );
+    struct ResolverState {
+        repo_root: PathBuf,
+        session_id: String,
+        session_root: PathBuf,
+        repo_session_config_path: PathBuf,
+        global_config_path: PathBuf,
+        branch: String,
+        start_decision: session_start::StartDecision,
+        _session_start_lock: session_start::SessionStartLock,
     }
 
-    let (session_id, generated) = match session_id_arg {
-        Some(id) => {
-            validate_session_id(id)?;
-            (id.to_string(), false)
+    let resolver = run_start_stage("resolver", || {
+        session_start::validate_start_flag_contract(session_id_arg, resume, recover, branch_arg)?;
+        session_reconcile::validate_resume_entry(session_id_arg, resume)?;
+
+        let (repo_root, repo_inferred) = resolve_repo_root_with_source(repo_arg)?;
+        if repo_inferred {
+            println!(
+                "{}={}",
+                output::style::key("inferred_repo"),
+                output::style::path(&repo_root.display().to_string())
+            );
         }
-        None => (generate_session_id(&repo_root)?, true),
-    };
-    if generated {
-        println!(
-            "{}={}",
-            output::style::key("generated_session_id"),
-            output::style::id(&session_id)
-        );
-    }
 
-    let _session_start_lock = session_start::acquire_session_start_lock(&repo_root)?;
-    let session_root = repo_root.join(".nox").join("sessions").join(&session_id);
-    let worktree_path = session_root.join("worktree");
-    validate_session_paths(&repo_root, &session_id)?;
+        let (session_id, generated) = match session_id_arg {
+            Some(id) => {
+                validate_session_id(id)?;
+                (id.to_string(), false)
+            }
+            None => (generate_session_id(&repo_root)?, true),
+        };
+        if generated {
+            println!(
+                "{}={}",
+                output::style::key("generated_session_id"),
+                output::style::id(&session_id)
+            );
+        }
 
-    let branch = session_start::resolve_branch_name(&repo_root, &session_id, branch_arg)?;
-    if resume && session_start::should_apply_resume_reconcile(&repo_root, &session_id, &branch)? {
-        session_reconcile::apply_resume_reconcile(&repo_root, &session_id, &branch)?;
-    }
+        let session_start_lock = session_start::acquire_session_start_lock(&repo_root)?;
+        let session_root = repo_root.join(".nox").join("sessions").join(&session_id);
+        let branch = session_start::resolve_branch_name(&repo_root, &session_id, branch_arg)?;
 
-    let start_decision =
-        session_start::enforce_collision_matrix(&repo_root, &session_id, &branch, resume)?;
+        if resume && session_start::should_apply_resume_reconcile(&repo_root, &session_id, &branch)? {
+            session_reconcile::apply_resume_reconcile(&repo_root, &session_id, &branch)?;
+        }
 
-    let worktree_plan =
-        session_start::worktree_plan(&repo_root, &worktree_path, start_decision.clone())?;
+        let start_decision = session_start::enforce_collision_matrix(
+            &repo_root,
+            &session_id,
+            &branch,
+            resume,
+            recover,
+        )?;
 
-    std::fs::create_dir_all(&session_root).map_err(|err| {
-        format!(
-            "failed to create session root '{}': {err}",
-            session_root.display()
-        )
+        Ok(ResolverState {
+            repo_root: repo_root.clone(),
+            session_id: session_id.clone(),
+            session_root,
+            repo_session_config_path: repo_root.join(".nox").join("session.yaml"),
+            global_config_path: resolve_global_nox_config_path()?,
+            branch,
+            start_decision,
+            _session_start_lock: session_start_lock,
+        })
     })?;
 
-    if !matches!(worktree_plan, session_start::WorktreePlan::ReuseExistingWorktree) {
-        let mut add_cmd = Command::new("git");
-        add_cmd
-            .arg("-C")
-            .arg(&repo_root)
-            .arg("worktree")
-            .arg("add");
-        match worktree_plan {
-            session_start::WorktreePlan::Add(session_start::WorktreeAddMode::UseExistingBranch) => {
-                add_cmd.arg(&worktree_path).arg(&branch);
-            }
-            session_start::WorktreePlan::Add(session_start::WorktreeAddMode::CreateBranch) => {
-                add_cmd.arg("-b").arg(&branch).arg(&worktree_path);
-            }
-            session_start::WorktreePlan::ReuseExistingWorktree => unreachable!("guarded above"),
-        }
-
-        let add_output = add_cmd
-            .output()
-            .map_err(|err| format!("failed to run git worktree add: {err}"))?;
-
-        if !add_output.status.success() {
-            let stderr = String::from_utf8_lossy(&add_output.stderr).trim().to_string();
-            return Err(format!(
-                "session start failed: git worktree add returned {}. {}. Remediation: ensure branch/worktree is not active elsewhere and retry.",
-                add_output.status, stderr
-            ));
-        }
+    struct WorktreeState {
+        worktree_root: session_start::ResolvedWorktreeRoot,
+        worktree_path: PathBuf,
     }
 
-    let config_path = resolve_config_path(&repo_root, config_arg)?;
-    let bootstrap_plan = match session_bootstrap::load_bootstrap_plan(&config_path) {
-        Ok(plan) => plan,
-        Err(err) => {
-            let msg = format!("bootstrap config load failed: {err}");
-            write_session_state(
-                &session_root,
-                &session_id,
-                &branch,
-                &worktree_path,
-                "failed",
-                &msg,
-                &[],
-                &config_path,
-            )?;
-            return Err(format!(
-                "session start failed: {}. Remediation: fix session config and rerun `nox session start --id {}`.",
-                msg, session_id
-            ));
+    let worktree = run_start_stage("worktree", || {
+        let worktree_root = session_start::resolve_worktree_root(
+            &resolver.repo_root,
+            worktree_root_arg.map(Path::new),
+            &resolver.repo_session_config_path,
+            &resolver.global_config_path,
+        )?;
+        let worktree_path = session_start::canonical_session_worktree_path(
+            &worktree_root.root_path,
+            &resolver.session_id,
+        )?;
+        validate_session_state_path(&resolver.repo_root, &resolver.session_id)?;
+        validate_worktree_path(&worktree_root.root_path, &worktree_path)?;
+
+        let worktree_plan = session_start::worktree_plan(
+            &resolver.repo_root,
+            &worktree_path,
+            resolver.start_decision.clone(),
+        )?;
+
+        std::fs::create_dir_all(&resolver.session_root).map_err(|err| {
+            format!(
+                "failed to create session root '{}': {err}",
+                resolver.session_root.display()
+            )
+        })?;
+
+        if !matches!(worktree_plan, session_start::WorktreePlan::ReuseExistingWorktree) {
+            let mut add_cmd = Command::new("git");
+            add_cmd
+                .arg("-C")
+                .arg(&resolver.repo_root)
+                .arg("worktree")
+                .arg("add");
+            match worktree_plan {
+                session_start::WorktreePlan::Add(session_start::WorktreeAddMode::UseExistingBranch) => {
+                    add_cmd.arg(&worktree_path).arg(&resolver.branch);
+                }
+                session_start::WorktreePlan::Add(session_start::WorktreeAddMode::CreateBranch) => {
+                    add_cmd.arg("-b").arg(&resolver.branch).arg(&worktree_path);
+                }
+                session_start::WorktreePlan::ReuseExistingWorktree => unreachable!("guarded above"),
+            }
+
+            let add_output = add_cmd
+                .output()
+                .map_err(|err| format!("failed to run git worktree add: {err}"))?;
+
+            if !add_output.status.success() {
+                let stderr = String::from_utf8_lossy(&add_output.stderr).trim().to_string();
+                return Err(format!(
+                    "session start failed: git worktree add returned {}. {}. Remediation: ensure branch/worktree is not active elsewhere and retry.",
+                    add_output.status, stderr
+                ));
+            }
         }
-    };
-    let bootstrap_skipped = bootstrap_plan.secrets_copy.is_none()
-        && bootstrap_plan.dependency_install.is_none();
-    let bootstrap_result =
-        match session_bootstrap::execute_bootstrap_steps(&session_root, &worktree_path, &bootstrap_plan) {
+
+        Ok(WorktreeState {
+            worktree_root,
+            worktree_path,
+        })
+    })?;
+
+    struct BootstrapPlanState {
+        config_path: PathBuf,
+        bootstrap_plan: session_bootstrap::BootstrapPlan,
+        bootstrap_skipped: bool,
+        env_marker_path: PathBuf,
+        current_env_marker: session_bootstrap::EnvMarkerSnapshot,
+    }
+
+    let bootstrap_plan_state = run_start_stage("bootstrap_plan", || {
+        session_bootstrap::validate_toolchain_requirements(&resolver.repo_root)
+            .map_err(|err| format!("session start failed: {err}"))?;
+        let detected_manager = session_bootstrap::detect_package_manager(&resolver.repo_root)
+            .map_err(|err| format!("session start failed: {err}"))?;
+        let env_marker_path = resolver.session_root.join("env-state.json");
+        let current_env_marker =
+            session_bootstrap::compute_env_state_marker(&resolver.repo_root, &detected_manager)?;
+        let config_path = resolve_config_path(&resolver.repo_root, config_arg)?;
+        let mut bootstrap_plan = match session_bootstrap::load_bootstrap_plan(&config_path) {
+            Ok(plan) => plan,
+            Err(err) => {
+                let msg = format!("bootstrap config load failed: {err}");
+                write_session_state(
+                    &resolver.session_root,
+                    &resolver.session_id,
+                    &resolver.branch,
+                    &worktree.worktree_path,
+                    "failed",
+                    &msg,
+                    &[],
+                    &config_path,
+                )?;
+                return Err(format!(
+                    "session start failed: {}. Remediation: fix session config and rerun `nox session start --id {}`.",
+                    msg, resolver.session_id
+                ));
+            }
+        };
+
+        if resume {
+            let previous_marker = session_state::read_env_state_marker(&env_marker_path)
+                .ok()
+                .map(|marker| session_bootstrap::EnvMarkerSnapshot {
+                    manager: marker.manager,
+                    lockfile_hash: marker.lockfile_hash,
+                    toolchain_fingerprint: marker.toolchain_fingerprint,
+                });
+            let should_rerun = session_bootstrap::should_rerun_dependency_install_on_resume(
+                bootstrap_plan.install_strategy,
+                previous_marker.as_ref(),
+                &current_env_marker,
+            );
+            if !should_rerun {
+                bootstrap_plan.install_strategy = session_bootstrap::InstallStrategy::Never;
+            }
+        }
+
+        let bootstrap_skipped = bootstrap_plan.secrets_copy.is_none()
+            && !session_bootstrap::will_run_dependency_install(
+                &worktree.worktree_path,
+                &bootstrap_plan,
+            );
+        Ok(BootstrapPlanState {
+            config_path,
+            bootstrap_plan,
+            bootstrap_skipped,
+            env_marker_path,
+            current_env_marker,
+        })
+    })?;
+
+    output::progress::start_stage("bootstrap_run");
+    let bootstrap_run_started = Instant::now();
+    let bootstrap_result = match session_bootstrap::execute_bootstrap_steps(
+        &resolver.session_root,
+        &worktree.worktree_path,
+        &bootstrap_plan_state.bootstrap_plan,
+    ) {
         Ok(result) => result,
         Err(err) => {
             let msg = format!("bootstrap execution failed: {err}");
             write_session_state(
-                &session_root,
-                &session_id,
-                &branch,
-                &worktree_path,
+                &resolver.session_root,
+                &resolver.session_id,
+                &resolver.branch,
+                &worktree.worktree_path,
                 "failed",
                 &msg,
                 &[],
-                &config_path,
+                &bootstrap_plan_state.config_path,
             )?;
+            output::progress::end_stage(
+                "bootstrap_run",
+                "failed",
+                bootstrap_run_started.elapsed().as_millis() as u64,
+            );
             return Err(format!(
                 "session start failed: {}. Remediation: inspect bootstrap command shell compatibility and rerun.",
                 msg
@@ -393,7 +584,7 @@ fn run_session_start(
             "failed",
             "bootstrap failed; inspect step logs and fix config/command before retry",
         )
-    } else if bootstrap_skipped {
+    } else if bootstrap_plan_state.bootstrap_skipped {
         (
             "active",
             "session ready for manual work (bootstrap skipped: no configured steps)",
@@ -403,24 +594,37 @@ fn run_session_start(
     };
     let bootstrap_status = if state == "failed" {
         "failed"
-    } else if bootstrap_skipped {
+    } else if bootstrap_plan_state.bootstrap_skipped {
         "skipped"
     } else {
         "completed"
     };
 
     write_session_state(
-        &session_root,
-        &session_id,
-        &branch,
-        &worktree_path,
+        &resolver.session_root,
+        &resolver.session_id,
+        &resolver.branch,
+        &worktree.worktree_path,
         state,
         message,
         &bootstrap_result.steps,
-        &config_path,
+        &bootstrap_plan_state.config_path,
+    )?;
+    session_state::write_env_state_marker(
+        &bootstrap_plan_state.env_marker_path,
+        &session_state::EnvStateMarker {
+            manager: bootstrap_plan_state.current_env_marker.manager.clone(),
+            lockfile_hash: bootstrap_plan_state.current_env_marker.lockfile_hash.clone(),
+            toolchain_fingerprint: bootstrap_plan_state.current_env_marker.toolchain_fingerprint.clone(),
+        },
     )?;
 
     if state == "failed" {
+        output::progress::end_stage(
+            "bootstrap_run",
+            "failed",
+            bootstrap_run_started.elapsed().as_millis() as u64,
+        );
         let failed_step = bootstrap_result
             .steps
             .iter()
@@ -428,23 +632,37 @@ fn run_session_start(
             .expect("failed state has failed step");
         return Err(format!(
             "session start failed: bootstrap step '{}' exited {}. Remediation: fix step command and rerun `nox session start --id {}`.",
-            failed_step.step_name, failed_step.exit_code, session_id
+            failed_step.step_name, failed_step.exit_code, resolver.session_id
         ));
     }
 
+    output::progress::end_stage(
+        "bootstrap_run",
+        if bootstrap_plan_state.bootstrap_skipped {
+            "skipped"
+        } else {
+            "done"
+        },
+        bootstrap_run_started.elapsed().as_millis() as u64,
+    );
+
     println!(
-        "{} {}={} {}={} {}={} {}={} {}={} {}={} {}={} {}={}",
+        "{} {}={} {}={} {}={} {}={} {}={} {}={} {}={} {}={} {}={} {}={}",
         output::style::info("session_start"),
         output::style::key("id"),
-        output::style::id(&session_id),
+        output::style::id(&resolver.session_id),
         output::style::key("repo"),
-        output::style::path(&repo_root.display().to_string()),
+        output::style::path(&resolver.repo_root.display().to_string()),
         output::style::key("branch"),
-        output::style::id(&branch),
+        output::style::id(&resolver.branch),
+        output::style::key("worktree_root"),
+        output::style::path(&worktree.worktree_root.root_path.display().to_string()),
+        output::style::key("worktree_root_source"),
+        format!("{:?}", worktree.worktree_root.source).to_lowercase(),
         output::style::key("worktree"),
-        output::style::path(&worktree_path.display().to_string()),
+        output::style::path(&worktree.worktree_path.display().to_string()),
         output::style::key("config"),
-        output::style::path(&config_path.display().to_string()),
+        output::style::path(&bootstrap_plan_state.config_path.display().to_string()),
         output::style::key("state"),
         state,
         output::style::key("bootstrap_status"),
@@ -456,16 +674,31 @@ fn run_session_start(
     match session_start::launch_shell_if_enabled(
         open_shell,
         output::mode::is_human_rich(),
-        &worktree_path,
+        &worktree.worktree_path,
         &session_start::SystemShellLauncher,
     ) {
         session_start::ShellLaunchOutcome::Failed(message) => {
             eprintln!("{}", session_start::shell_launch_warning(&message));
-            println!("{}", session_start::shell_launch_fallback_line(&worktree_path));
+            println!(
+                "{}",
+                session_start::shell_launch_fallback_line(&worktree.worktree_path)
+            );
         }
         session_start::ShellLaunchOutcome::Skipped | session_start::ShellLaunchOutcome::Launched => {}
     }
     Ok(())
+}
+
+fn run_start_stage<T, F>(stage: &str, operation: F) -> Result<T, String>
+where
+    F: FnOnce() -> Result<T, String>,
+{
+    output::progress::start_stage(stage);
+    let started = Instant::now();
+    let result = operation();
+    let status = if result.is_ok() { "done" } else { "failed" };
+    output::progress::end_stage(stage, status, started.elapsed().as_millis() as u64);
+    result
 }
 
 fn run_session_status(session_id_arg: Option<&str>, repo_arg: Option<&str>) -> Result<(), String> {
@@ -649,6 +882,518 @@ fn run_session_status_list(repo_root: &Path) -> Result<(), String> {
     Ok(())
 }
 
+fn run_session_doctor(session_id: &str, repo_arg: Option<&str>) -> Result<DoctorReport, String> {
+    validate_session_id(session_id)?;
+    let (repo_root, repo_inferred) = resolve_repo_root_with_source(repo_arg)?;
+    if repo_inferred {
+        println!(
+            "{}={}",
+            output::style::key("inferred_repo"),
+            output::style::path(&repo_root.display().to_string())
+        );
+    }
+
+    let state_path = repo_root
+        .join(".nox")
+        .join("sessions")
+        .join(session_id)
+        .join("state.json");
+    let state_result = if !state_path.exists() {
+        Err(format!(
+            "state file missing at '{}'. Remediation: run `nox session start --id {}` first.",
+            state_path.display(),
+            session_id
+        ))
+    } else {
+        session_state::read_state(&state_path)
+            .map_err(|err| format!("{err}. Remediation: restore valid state.json and rerun doctor."))
+    };
+
+    let checks = vec![
+        evaluate_doctor_session_binding(&repo_root, session_id, state_result.as_ref().ok()),
+        evaluate_doctor_worktree_path(state_result.as_ref().ok()),
+        evaluate_doctor_git_worktree_integrity(&repo_root, state_result.as_ref().ok()),
+        evaluate_doctor_toolchain(&repo_root),
+        evaluate_doctor_env_source_of_truth(&repo_root),
+        evaluate_doctor_env_marker(&repo_root, session_id),
+        evaluate_doctor_state_integrity(state_result),
+    ];
+
+    Ok(DoctorReport {
+        schema_version: DOCTOR_SCHEMA_VERSION,
+        session_id: session_id.to_string(),
+        checks,
+    })
+}
+
+fn evaluate_doctor_session_binding(
+    repo_root: &Path,
+    session_id: &str,
+    state: Option<&session_state::PersistedSessionState>,
+) -> DoctorCheck {
+    let Some(state) = state else {
+        return DoctorCheck {
+            name: DoctorCheckName::SessionBinding,
+            status: DoctorCheckStatus::Fail,
+            detail:
+                "session binding unavailable because state integrity failed. Remediation: fix state integrity first."
+                    .to_string(),
+        };
+    };
+    if state.session_id != session_id {
+        return DoctorCheck {
+            name: DoctorCheckName::SessionBinding,
+            status: DoctorCheckStatus::Fail,
+            detail: format!(
+                "session id mismatch in state (expected '{}', found '{}'). Remediation: fix state.json and rerun doctor.",
+                session_id, state.session_id
+            ),
+        };
+    }
+
+    match has_other_active_binding(repo_root, session_id, &state.branch) {
+        Ok(true) => DoctorCheck {
+            name: DoctorCheckName::SessionBinding,
+            status: DoctorCheckStatus::Fail,
+            detail: format!(
+                "branch '{}' is actively bound by another session. Remediation: close conflicting session or choose another branch.",
+                state.branch
+            ),
+        },
+        Ok(false) => {
+            if state.state == "active" {
+                DoctorCheck {
+                    name: DoctorCheckName::SessionBinding,
+                    status: DoctorCheckStatus::Pass,
+                    detail: format!("session is active on branch '{}'", state.branch),
+                }
+            } else {
+                DoctorCheck {
+                    name: DoctorCheckName::SessionBinding,
+                    status: DoctorCheckStatus::Warn,
+                    detail: format!(
+                        "session lifecycle state is '{}' (not active). Remediation: start or recover session before running workloads.",
+                        state.state
+                    ),
+                }
+            }
+        }
+        Err(err) => DoctorCheck {
+            name: DoctorCheckName::SessionBinding,
+            status: DoctorCheckStatus::Fail,
+            detail: format!(
+                "unable to evaluate session binding: {err}. Remediation: rerun doctor after repository state is readable."
+            ),
+        },
+    }
+}
+
+fn evaluate_doctor_worktree_path(
+    state: Option<&session_state::PersistedSessionState>,
+) -> DoctorCheck {
+    let Some(state) = state else {
+        return DoctorCheck {
+            name: DoctorCheckName::WorktreePath,
+            status: DoctorCheckStatus::Fail,
+            detail:
+                "worktree path unavailable because state integrity failed. Remediation: fix state integrity first."
+                    .to_string(),
+        };
+    };
+
+    let worktree_path = PathBuf::from(&state.worktree_path);
+    if !worktree_path.is_absolute() {
+        return DoctorCheck {
+            name: DoctorCheckName::WorktreePath,
+            status: DoctorCheckStatus::Fail,
+            detail: format!(
+                "worktree path '{}' is not absolute. Remediation: fix state worktree_path and rerun doctor.",
+                state.worktree_path
+            ),
+        };
+    }
+    if !worktree_path.exists() {
+        return DoctorCheck {
+            name: DoctorCheckName::WorktreePath,
+            status: DoctorCheckStatus::Fail,
+            detail: format!(
+                "worktree path '{}' is missing. Remediation: recover session or recreate worktree.",
+                state.worktree_path
+            ),
+        };
+    }
+    DoctorCheck {
+        name: DoctorCheckName::WorktreePath,
+        status: DoctorCheckStatus::Pass,
+        detail: format!("worktree path '{}' is present", state.worktree_path),
+    }
+}
+
+fn evaluate_doctor_git_worktree_integrity(
+    repo_root: &Path,
+    state: Option<&session_state::PersistedSessionState>,
+) -> DoctorCheck {
+    let Some(state) = state else {
+        return DoctorCheck {
+            name: DoctorCheckName::GitWorktreeIntegrity,
+            status: DoctorCheckStatus::Fail,
+            detail:
+                "git worktree integrity unavailable because state integrity failed. Remediation: fix state integrity first."
+                    .to_string(),
+        };
+    };
+
+    let worktree_path = PathBuf::from(&state.worktree_path);
+    if !worktree_path.exists() {
+        return DoctorCheck {
+            name: DoctorCheckName::GitWorktreeIntegrity,
+            status: DoctorCheckStatus::Fail,
+            detail: format!(
+                "worktree path '{}' is not present in filesystem. Remediation: recover session worktree and rerun doctor.",
+                state.worktree_path
+            ),
+        };
+    }
+    if !branch_exists(repo_root, &state.branch).unwrap_or(false) {
+        return DoctorCheck {
+            name: DoctorCheckName::GitWorktreeIntegrity,
+            status: DoctorCheckStatus::Fail,
+            detail: format!(
+                "branch '{}' is missing from repository refs. Remediation: restore branch or recover session.",
+                state.branch
+            ),
+        };
+    }
+
+    match resolve_git_worktree_binding(repo_root, &worktree_path) {
+        Ok(Some(bound_branch)) => {
+            if bound_branch == state.branch {
+                DoctorCheck {
+                    name: DoctorCheckName::GitWorktreeIntegrity,
+                    status: DoctorCheckStatus::Pass,
+                    detail: format!(
+                        "git worktree is linked and bound to branch '{}'",
+                        state.branch
+                    ),
+                }
+            } else {
+                DoctorCheck {
+                    name: DoctorCheckName::GitWorktreeIntegrity,
+                    status: DoctorCheckStatus::Fail,
+                    detail: format!(
+                        "worktree branch mismatch (expected '{}', found '{}'). Remediation: reconcile session binding or recreate worktree.",
+                        state.branch, bound_branch
+                    ),
+                }
+            }
+        }
+        Ok(None) => DoctorCheck {
+            name: DoctorCheckName::GitWorktreeIntegrity,
+            status: DoctorCheckStatus::Fail,
+            detail:
+                "worktree is detached or not listed in git worktree registry. Remediation: reattach/recreate worktree before use."
+                    .to_string(),
+        },
+        Err(err) => DoctorCheck {
+            name: DoctorCheckName::GitWorktreeIntegrity,
+            status: DoctorCheckStatus::Fail,
+            detail: format!(
+                "unable to evaluate git worktree integrity: {err}. Remediation: repair git worktree metadata and rerun doctor."
+            ),
+        },
+    }
+}
+
+fn evaluate_doctor_toolchain(repo_root: &Path) -> DoctorCheck {
+    match session_bootstrap::validate_toolchain_requirements(repo_root) {
+        Ok(()) => DoctorCheck {
+            name: DoctorCheckName::Toolchain,
+            status: DoctorCheckStatus::Pass,
+            detail: "toolchain requirements satisfied".to_string(),
+        },
+        Err(err) => DoctorCheck {
+            name: DoctorCheckName::Toolchain,
+            status: DoctorCheckStatus::Fail,
+            detail: err,
+        },
+    }
+}
+
+fn evaluate_doctor_env_source_of_truth(repo_root: &Path) -> DoctorCheck {
+    let manager = match session_bootstrap::detect_package_manager(repo_root) {
+        Ok(value) => value,
+        Err(err) => {
+            return DoctorCheck {
+                name: DoctorCheckName::EnvSourceOfTruth,
+                status: DoctorCheckStatus::Fail,
+                detail: err,
+            };
+        }
+    };
+    let config_path = repo_root.join(".nox").join("session.yaml");
+    let plan = match session_bootstrap::load_bootstrap_plan(&config_path) {
+        Ok(plan) => plan,
+        Err(err) => {
+            return DoctorCheck {
+                name: DoctorCheckName::EnvSourceOfTruth,
+                status: DoctorCheckStatus::Fail,
+                detail: format!(
+                    "bootstrap config load failed: {err}. Remediation: fix .nox/session.yaml and rerun doctor."
+                ),
+            };
+        }
+    };
+
+    DoctorCheck {
+        name: DoctorCheckName::EnvSourceOfTruth,
+        status: DoctorCheckStatus::Pass,
+        detail: format!(
+            "manager={} install_strategy={}",
+            manager,
+            doctor_install_strategy_name(plan.install_strategy)
+        ),
+    }
+}
+
+fn evaluate_doctor_env_marker(repo_root: &Path, session_id: &str) -> DoctorCheck {
+    let marker_path = repo_root
+        .join(".nox")
+        .join("sessions")
+        .join(session_id)
+        .join("env-state.json");
+    if !marker_path.exists() {
+        return DoctorCheck {
+            name: DoctorCheckName::EnvMarker,
+            status: DoctorCheckStatus::Warn,
+            detail: format!(
+                "env marker missing at '{}'. Remediation: run `nox session start --id {} --resume` to regenerate marker.",
+                marker_path.display(),
+                session_id
+            ),
+        };
+    }
+
+    let marker = match session_state::read_env_state_marker(&marker_path) {
+        Ok(value) => value,
+        Err(err) => {
+            return DoctorCheck {
+                name: DoctorCheckName::EnvMarker,
+                status: DoctorCheckStatus::Fail,
+                detail: format!(
+                    "{err}. Remediation: regenerate env marker via `nox session start --id {} --resume`.",
+                    session_id
+                ),
+            };
+        }
+    };
+
+    let detected_manager = match session_bootstrap::detect_package_manager(repo_root) {
+        Ok(value) => value,
+        Err(err) => {
+            return DoctorCheck {
+                name: DoctorCheckName::EnvMarker,
+                status: DoctorCheckStatus::Fail,
+                detail: err,
+            };
+        }
+    };
+    let current = match session_bootstrap::compute_env_state_marker(repo_root, &detected_manager) {
+        Ok(value) => value,
+        Err(err) => {
+            return DoctorCheck {
+                name: DoctorCheckName::EnvMarker,
+                status: DoctorCheckStatus::Fail,
+                detail: format!(
+                    "failed to compute current env marker: {err}. Remediation: fix repository env inputs and rerun doctor."
+                ),
+            };
+        }
+    };
+
+    if marker.manager != current.manager
+        || marker.lockfile_hash != current.lockfile_hash
+        || marker.toolchain_fingerprint != current.toolchain_fingerprint
+    {
+        return DoctorCheck {
+            name: DoctorCheckName::EnvMarker,
+            status: DoctorCheckStatus::Warn,
+            detail:
+                "env marker differs from current repository/toolchain fingerprint. Remediation: rerun session start to refresh environment."
+                    .to_string(),
+        };
+    }
+
+    DoctorCheck {
+        name: DoctorCheckName::EnvMarker,
+        status: DoctorCheckStatus::Pass,
+        detail: "env marker is present and matches current repository/toolchain".to_string(),
+    }
+}
+
+fn evaluate_doctor_state_integrity(
+    state_result: Result<session_state::PersistedSessionState, String>,
+) -> DoctorCheck {
+    match state_result {
+        Ok(_) => DoctorCheck {
+            name: DoctorCheckName::StateIntegrity,
+            status: DoctorCheckStatus::Pass,
+            detail: "state.json is readable and valid".to_string(),
+        },
+        Err(err) => DoctorCheck {
+            name: DoctorCheckName::StateIntegrity,
+            status: DoctorCheckStatus::Fail,
+            detail: err,
+        },
+    }
+}
+
+fn doctor_install_strategy_name(strategy: session_bootstrap::InstallStrategy) -> &'static str {
+    match strategy {
+        session_bootstrap::InstallStrategy::Never => "never",
+        session_bootstrap::InstallStrategy::IfMissing => "if-missing",
+        session_bootstrap::InstallStrategy::Always => "always",
+    }
+}
+
+fn render_doctor_report(report: &DoctorReport) {
+    println!("doctor_schema_version={}", report.schema_version);
+    println!("session_id={}", report.session_id);
+    for check in &report.checks {
+        println!(
+            "check={} status={} detail={}",
+            doctor_check_name_key(check.name),
+            doctor_check_status_key(check.status),
+            check.detail
+        );
+    }
+}
+
+fn doctor_has_failures(report: &DoctorReport) -> bool {
+    report
+        .checks
+        .iter()
+        .any(|check| matches!(check.status, DoctorCheckStatus::Fail))
+}
+
+fn doctor_check_name_key(name: DoctorCheckName) -> &'static str {
+    match name {
+        DoctorCheckName::SessionBinding => "session_binding",
+        DoctorCheckName::WorktreePath => "worktree_path",
+        DoctorCheckName::GitWorktreeIntegrity => "git_worktree_integrity",
+        DoctorCheckName::Toolchain => "toolchain",
+        DoctorCheckName::EnvSourceOfTruth => "env_source_of_truth",
+        DoctorCheckName::EnvMarker => "env_marker",
+        DoctorCheckName::StateIntegrity => "state_integrity",
+    }
+}
+
+fn doctor_check_status_key(status: DoctorCheckStatus) -> &'static str {
+    match status {
+        DoctorCheckStatus::Pass => "pass",
+        DoctorCheckStatus::Warn => "warn",
+        DoctorCheckStatus::Fail => "fail",
+    }
+}
+
+fn has_other_active_binding(repo_root: &Path, session_id: &str, branch: &str) -> Result<bool, String> {
+    let sessions_root = repo_root.join(".nox").join("sessions");
+    if !sessions_root.exists() {
+        return Ok(false);
+    }
+    for entry in std::fs::read_dir(&sessions_root)
+        .map_err(|err| format!("unable to read sessions directory '{}': {err}", sessions_root.display()))?
+    {
+        let entry = entry.map_err(|err| format!("unable to read sessions directory entry: {err}"))?;
+        if !entry
+            .file_type()
+            .map_err(|err| format!("unable to read session entry type: {err}"))?
+            .is_dir()
+        {
+            continue;
+        }
+        let sid = entry.file_name().to_string_lossy().to_string();
+        if sid == session_id {
+            continue;
+        }
+        let state_path = entry.path().join("state.json");
+        if !state_path.exists() {
+            continue;
+        }
+        let state = match session_state::read_state(&state_path) {
+            Ok(value) => value,
+            Err(_) => continue,
+        };
+        if state.state == "active" && state.branch == branch {
+            return Ok(true);
+        }
+    }
+    Ok(false)
+}
+
+fn resolve_git_worktree_binding(repo_root: &Path, worktree_path: &Path) -> Result<Option<String>, String> {
+    let output = Command::new("git")
+        .arg("-C")
+        .arg(repo_root)
+        .arg("worktree")
+        .arg("list")
+        .arg("--porcelain")
+        .output()
+        .map_err(|err| format!("failed to run git worktree list --porcelain: {err}"))?;
+    if !output.status.success() {
+        let stderr = String::from_utf8_lossy(&output.stderr).trim().to_string();
+        return Err(format!("git worktree list --porcelain failed: {stderr}"));
+    }
+
+    let expected = normalize_path_key(worktree_path);
+    let mut current_worktree: Option<String> = None;
+    let mut current_branch: Option<String> = None;
+    let mut current_detached = false;
+
+    for line in String::from_utf8_lossy(&output.stdout).lines() {
+        if line.is_empty() {
+            if current_worktree.as_deref() == Some(expected.as_str()) {
+                if current_detached {
+                    return Ok(None);
+                }
+                return Ok(current_branch);
+            }
+            current_worktree = None;
+            current_branch = None;
+            current_detached = false;
+            continue;
+        }
+        if let Some(value) = line.strip_prefix("worktree ") {
+            current_worktree = Some(normalize_path_key(Path::new(value)));
+            continue;
+        }
+        if let Some(value) = line.strip_prefix("branch refs/heads/") {
+            current_branch = Some(value.to_string());
+            continue;
+        }
+        if line == "detached" {
+            current_detached = true;
+        }
+    }
+
+    if current_worktree.as_deref() == Some(expected.as_str()) {
+        if current_detached {
+            return Ok(None);
+        }
+        return Ok(current_branch);
+    }
+
+    Ok(None)
+}
+
+fn normalize_path_key(path: &Path) -> String {
+    let normalized = path.display().to_string().replace('\\', "/");
+    if cfg!(windows) {
+        normalized.to_ascii_lowercase()
+    } else {
+        normalized
+    }
+}
+
 fn run_session_quit(
     session_id_arg: Option<&str>,
     repo_arg: Option<&str>,
@@ -680,7 +1425,7 @@ fn run_session_quit(
     };
 
     validate_session_id(&session_id)?;
-    validate_session_paths(&repo_root, &session_id)?;
+    validate_session_state_path(&repo_root, &session_id)?;
 
     let session_root = repo_root.join(".nox").join("sessions").join(&session_id);
     let state_path = session_root.join("state.json");
@@ -985,16 +1730,27 @@ fn civil_from_days(days_since_unix_epoch: i64) -> (i64, i64, i64) {
     (year, m, d)
 }
 
-fn validate_session_paths(repo_root: &Path, session_id: &str) -> Result<(), String> {
+fn validate_session_state_path(repo_root: &Path, session_id: &str) -> Result<(), String> {
     let expected_session_root = repo_root.join(".nox").join("sessions").join(session_id);
-    let expected_worktree = expected_session_root.join("worktree");
     if !expected_session_root.starts_with(repo_root.join(".nox").join("sessions")) {
         return Err("path guard failed: session root escaped repo .nox/sessions".to_string());
     }
-    if !expected_worktree.starts_with(&expected_session_root) {
-        return Err("path guard failed: worktree path escaped session root".to_string());
-    }
     Ok(())
+}
+
+fn resolve_global_nox_config_path() -> Result<PathBuf, String> {
+    let home = env::var("HOME")
+        .ok()
+        .or_else(|| env::var("USERPROFILE").ok())
+        .ok_or_else(|| {
+            "failed to resolve home directory for global config (~/.config/nox/config.toml)"
+                .to_string()
+        })?;
+    Ok(PathBuf::from(home).join(".config").join("nox").join("config.toml"))
+}
+
+fn validate_worktree_path(worktree_root: &Path, worktree_path: &Path) -> Result<(), String> {
+    session_start::validate_worktree_path_within_root(worktree_root, worktree_path)
 }
 
 fn branch_exists(repo_root: &Path, branch: &str) -> Result<bool, String> {

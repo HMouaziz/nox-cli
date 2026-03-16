@@ -5,8 +5,9 @@ mod session_start;
 
 use session_state::{read_state, write_state, PersistedSessionState};
 use session_start::{
-    evaluate_start_decision, worktree_plan, SessionStateClass, StartDecision, StartDecisionFacts,
-    WorktreeAddMode, WorktreePlan,
+    canonical_session_worktree_path, evaluate_start_decision, resolve_worktree_root,
+    validate_worktree_path_within_root, worktree_plan, SessionStateClass, StartDecision,
+    StartDecisionFacts, WorktreeAddMode, WorktreePlan, WorktreeRootSource,
 };
 use std::path::Path;
 use std::process::Command;
@@ -162,6 +163,49 @@ fn session_start_rejects_invalid_explicit_branch_deterministically() {
     );
 }
 
+#[test]
+fn session_start_rejects_recover_without_branch() {
+    let temp = tempfile::tempdir().expect("tempdir");
+    init_git_repo(temp.path());
+
+    let output = run_nox(
+        temp.path(),
+        ["session", "start", "--id", "ses-recover-no-branch", "--recover"],
+    );
+    assert!(!output.status.success(), "expected recover contract failure");
+    let err = extract_custom_error(&output);
+    assert_eq!(
+        err,
+        "session start blocked: --recover requires explicit --branch."
+    );
+}
+
+#[test]
+fn session_start_rejects_recover_and_resume_together() {
+    let temp = tempfile::tempdir().expect("tempdir");
+    init_git_repo(temp.path());
+
+    let output = run_nox(
+        temp.path(),
+        [
+            "session",
+            "start",
+            "--id",
+            "ses-flags-conflict",
+            "--branch",
+            "feature/flags-conflict",
+            "--recover",
+            "--resume",
+        ],
+    );
+    assert!(!output.status.success(), "expected mutual exclusion failure");
+    let err = extract_custom_error(&output);
+    assert_eq!(
+        err,
+        "session start blocked: --recover and --resume are mutually exclusive."
+    );
+}
+
 fn git(path: &Path, args: &[&str]) {
     let output = Command::new("git")
         .current_dir(path)
@@ -192,8 +236,10 @@ fn write_session_state(
         session_id: session_id.to_string(),
         branch: branch.to_string(),
         worktree_path: repo
-            .join(".nox")
-            .join("sessions")
+            .parent()
+            .expect("repo parent")
+            .join(".nox-worktrees")
+            .join(repo.file_name().expect("repo name"))
             .join(session_id)
             .join("worktree")
             .display()
@@ -204,6 +250,13 @@ fn write_session_state(
         bootstrap_steps: Vec::new(),
     };
     write_state(&state_path, &record).expect("write state fixture");
+}
+
+fn default_worktree_root(repo: &Path) -> std::path::PathBuf {
+    repo.parent()
+        .expect("repo parent")
+        .join(".nox-worktrees")
+        .join(repo.file_name().expect("repo name"))
 }
 
 #[test]
@@ -238,7 +291,7 @@ fn collision_a2_session_exists_active_blocks() {
     let err = extract_custom_error(&output);
     assert_eq!(
         err,
-        "session start blocked: session 'ses-a2' is already active. Remediation: use a different --id or run `nox session status --id ses-a2`."
+        "session start blocked: explicit --resume required when --id 'ses-a2' is provided."
     );
 }
 
@@ -257,22 +310,19 @@ fn collision_a3_session_exists_inactive_blocks_without_resume() {
     let err = extract_custom_error(&output);
     assert_eq!(
         err,
-        "session start blocked: session 'ses-a3' exists in state 'closed'. Remediation: rerun with `--resume` or choose a different --id."
+        "session start blocked: explicit --resume required when --id 'ses-a3' is provided."
     );
 }
 
 #[test]
-fn resume_reopen_reuse_and_recreate() {
+fn resume_blocks_inactive_session_state() {
     let temp = tempfile::tempdir().expect("tempdir");
     init_git_repo(temp.path());
 
     let session_reuse = "ses-reuse";
     let branch_reuse = "feature/reuse";
     git(temp.path(), &["branch", branch_reuse]);
-    let worktree_reuse = temp
-        .path()
-        .join(".nox")
-        .join("sessions")
+    let worktree_reuse = default_worktree_root(temp.path())
         .join(session_reuse)
         .join("worktree");
     std::fs::create_dir_all(worktree_reuse.parent().expect("worktree parent"))
@@ -293,28 +343,13 @@ fn resume_reopen_reuse_and_recreate() {
             "--resume",
         ],
     );
-    assert!(
-        output_reuse.status.success(),
-        "stderr: {}",
-        String::from_utf8_lossy(&output_reuse.stderr)
+    assert!(!output_reuse.status.success(), "expected inactive resume to block");
+    assert_eq!(output_reuse.status.code(), Some(1));
+    let err_reuse = extract_custom_error(&output_reuse);
+    assert_eq!(
+        err_reuse,
+        "session start blocked: session is not active; use --recover --branch <branch> or start a new session."
     );
-
-    let listed = Command::new("git")
-        .current_dir(temp.path())
-        .args(["worktree", "list", "--porcelain"])
-        .output()
-        .expect("worktree list");
-    assert!(listed.status.success(), "worktree list failed");
-    let worktree_lines = String::from_utf8_lossy(&listed.stdout)
-        .lines()
-        .filter(|line| line.starts_with("worktree "))
-        .filter(|line| {
-            line[9..]
-                .replace('\\', "/")
-                .eq_ignore_ascii_case(&worktree_reuse_str.replace('\\', "/"))
-        })
-        .count();
-    assert_eq!(worktree_lines, 1, "expected canonical worktree reuse");
 
     let session_recreate = "ses-recreate";
     let branch_recreate = "feature/recreate";
@@ -334,26 +369,25 @@ fn resume_reopen_reuse_and_recreate() {
         ],
     );
     assert!(
-        output_recreate.status.success(),
-        "stderr: {}",
-        String::from_utf8_lossy(&output_recreate.stderr)
+        !output_recreate.status.success(),
+        "expected inactive resume to block"
     );
-
-    let worktree_recreate = temp
-        .path()
-        .join(".nox")
-        .join("sessions")
-        .join(session_recreate)
-        .join("worktree");
-    assert!(worktree_recreate.exists(), "expected recreated canonical worktree");
+    assert_eq!(output_recreate.status.code(), Some(1));
+    let err_recreate = extract_custom_error(&output_recreate);
+    assert_eq!(
+        err_recreate,
+        "session start blocked: session is not active; use --recover --branch <branch> or start a new session."
+    );
 }
 
 #[test]
-fn recreate_rebind_uses_create_branch_mode() {
+fn create_new_branch_uses_create_branch_mode() {
     let temp = tempfile::tempdir().expect("tempdir");
     init_git_repo(temp.path());
-    let worktree = temp.path().join(".nox").join("sessions").join("ses-mode").join("worktree");
-    let plan = worktree_plan(temp.path(), &worktree, StartDecision::RecreateRebind)
+    let worktree = default_worktree_root(temp.path())
+        .join("ses-mode")
+        .join("worktree");
+    let plan = worktree_plan(temp.path(), &worktree, StartDecision::CreateNewBranch)
         .expect("plan");
     assert_eq!(
         plan,
@@ -362,7 +396,7 @@ fn recreate_rebind_uses_create_branch_mode() {
 }
 
 #[test]
-fn collision_a4_branch_exists_without_binding_blocks() {
+fn collision_a4_branch_exists_without_binding_creates() {
     let temp = tempfile::tempdir().expect("tempdir");
     init_git_repo(temp.path());
     git(temp.path(), &["branch", "feature/a4"]);
@@ -371,12 +405,10 @@ fn collision_a4_branch_exists_without_binding_blocks() {
         temp.path(),
         ["session", "start", "--id", "ses-a4", "--branch", "feature/a4"],
     );
-    assert!(!output.status.success(), "expected block");
-    assert_eq!(output.status.code(), Some(1));
-    let err = extract_custom_error(&output);
-    assert_eq!(
-        err,
-        "session start blocked: branch 'feature/a4' already exists without an active session binding. Remediation: use explicit recover flow or choose a different branch."
+    assert!(
+        output.status.success(),
+        "stderr: {}",
+        String::from_utf8_lossy(&output.stderr)
     );
 }
 
@@ -395,7 +427,7 @@ fn collision_a5_session_exists_with_different_branch_blocks() {
     let err = extract_custom_error(&output);
     assert_eq!(
         err,
-        "session start blocked: session 'ses-a5' is bound to branch 'feature/old', requested 'feature/new'. Remediation: use matching --branch or a different --id."
+        "session start blocked: explicit --resume required when --id 'ses-a5' is provided."
     );
 }
 
@@ -414,7 +446,7 @@ fn collision_a5_active_session_with_missing_branch_blocks_with_reconcile_remedia
     let err = extract_custom_error(&output);
     assert_eq!(
         err,
-        "session start blocked: session 'ses-a5m' is active but branch 'feature/a5m' is missing. Remediation: run reconcile/resume workflow before retrying start."
+        "session start blocked: explicit --resume required when --id 'ses-a5m' is provided."
     );
 }
 
@@ -441,7 +473,60 @@ fn collision_a6_branch_bound_to_other_session_blocks() {
     let err = extract_custom_error(&output);
     assert_eq!(
         err,
-        "session start blocked: branch 'feature/a6' already exists without an active session binding. Remediation: use explicit recover flow or choose a different branch."
+        "session start blocked: branch 'feature/a6' has prior session state; rerun with --recover --branch <branch>."
+    );
+}
+
+#[test]
+fn collision_a6_branch_with_prior_inactive_state_recovers_with_flag() {
+    let temp = tempfile::tempdir().expect("tempdir");
+    init_git_repo(temp.path());
+    git(temp.path(), &["branch", "feature/a6-recover"]);
+    write_session_state(temp.path(), "ses-a6-recover-existing", "failed", "feature/a6-recover");
+
+    let output = run_nox(
+        temp.path(),
+        [
+            "session",
+            "start",
+            "--id",
+            "ses-a6-recover-new",
+            "--branch",
+            "feature/a6-recover",
+            "--recover",
+        ],
+    );
+    assert!(
+        output.status.success(),
+        "stderr: {}",
+        String::from_utf8_lossy(&output.stderr)
+    );
+}
+
+#[test]
+fn recover_blocks_when_branch_has_no_prior_state() {
+    let temp = tempfile::tempdir().expect("tempdir");
+    init_git_repo(temp.path());
+    git(temp.path(), &["branch", "feature/recover-no-prior"]);
+
+    let output = run_nox(
+        temp.path(),
+        [
+            "session",
+            "start",
+            "--id",
+            "ses-recover-no-prior",
+            "--branch",
+            "feature/recover-no-prior",
+            "--recover",
+        ],
+    );
+    assert!(!output.status.success(), "expected block");
+    assert_eq!(output.status.code(), Some(1));
+    let err = extract_custom_error(&output);
+    assert_eq!(
+        err,
+        "session start blocked: --recover is only valid when branch 'feature/recover-no-prior' has prior inactive session state."
     );
 }
 
@@ -468,7 +553,40 @@ fn collision_a7_branch_bound_to_other_active_session_blocks() {
     let err = extract_custom_error(&output);
     assert_eq!(
         err,
-        "session start blocked: branch 'feature/a7' is already bound to active session 'ses-a7-existing'. Remediation: resume that session or choose a different branch."
+        "session start blocked: branch is actively bound; use --resume --id ses-a7-existing or choose another branch."
+    );
+}
+
+#[test]
+fn recover_blocks_when_branch_has_active_binding() {
+    let temp = tempfile::tempdir().expect("tempdir");
+    init_git_repo(temp.path());
+    git(temp.path(), &["branch", "feature/recover-active"]);
+    write_session_state(
+        temp.path(),
+        "ses-recover-active-existing",
+        "active",
+        "feature/recover-active",
+    );
+
+    let output = run_nox(
+        temp.path(),
+        [
+            "session",
+            "start",
+            "--id",
+            "ses-recover-active-new",
+            "--branch",
+            "feature/recover-active",
+            "--recover",
+        ],
+    );
+    assert!(!output.status.success(), "expected block");
+    assert_eq!(output.status.code(), Some(1));
+    let err = extract_custom_error(&output);
+    assert_eq!(
+        err,
+        "session start blocked: cannot recover active binding; use --resume --id <session_id>."
     );
 }
 
@@ -481,9 +599,12 @@ fn matrix_a1_a7_cases() {
                 requested_session_state: None,
                 requested_session_branch_matches: true,
                 branch_exists: false,
+                prior_inactive_branch_state_exists: false,
                 branch_bound_to_other_active_session: false,
+                resume_requested: false,
+                recover_requested: false,
             },
-            StartDecision::Create,
+            StartDecision::CreateNewBranch,
         ),
         (
             StartDecisionFacts {
@@ -491,9 +612,14 @@ fn matrix_a1_a7_cases() {
                 requested_session_state: Some(SessionStateClass::Active),
                 requested_session_branch_matches: true,
                 branch_exists: true,
+                prior_inactive_branch_state_exists: false,
                 branch_bound_to_other_active_session: false,
+                resume_requested: false,
+                recover_requested: false,
             },
-            StartDecision::Block { code: "A2_ACTIVE" },
+            StartDecision::Block {
+                code: "EXPLICIT_RESUME_REQUIRED",
+            },
         ),
         (
             StartDecisionFacts {
@@ -501,9 +627,14 @@ fn matrix_a1_a7_cases() {
                 requested_session_state: Some(SessionStateClass::FailedOrClosed),
                 requested_session_branch_matches: true,
                 branch_exists: true,
+                prior_inactive_branch_state_exists: false,
                 branch_bound_to_other_active_session: false,
+                resume_requested: true,
+                recover_requested: false,
             },
-            StartDecision::ReopenResume,
+            StartDecision::Block {
+                code: "RESUME_INACTIVE",
+            },
         ),
         (
             StartDecisionFacts {
@@ -511,9 +642,12 @@ fn matrix_a1_a7_cases() {
                 requested_session_state: None,
                 requested_session_branch_matches: true,
                 branch_exists: true,
+                prior_inactive_branch_state_exists: false,
                 branch_bound_to_other_active_session: false,
+                resume_requested: false,
+                recover_requested: false,
             },
-            StartDecision::AttachRecover,
+            StartDecision::CreateAttachExistingBranch,
         ),
         (
             StartDecisionFacts {
@@ -521,7 +655,10 @@ fn matrix_a1_a7_cases() {
                 requested_session_state: Some(SessionStateClass::Active),
                 requested_session_branch_matches: true,
                 branch_exists: false,
+                prior_inactive_branch_state_exists: false,
                 branch_bound_to_other_active_session: false,
+                resume_requested: true,
+                recover_requested: false,
             },
             StartDecision::Block {
                 code: "A5_RECONCILE_REQUIRED",
@@ -533,9 +670,14 @@ fn matrix_a1_a7_cases() {
                 requested_session_state: Some(SessionStateClass::FailedOrClosed),
                 requested_session_branch_matches: true,
                 branch_exists: false,
+                prior_inactive_branch_state_exists: false,
                 branch_bound_to_other_active_session: false,
+                resume_requested: true,
+                recover_requested: false,
             },
-            StartDecision::RecreateRebind,
+            StartDecision::Block {
+                code: "RESUME_INACTIVE",
+            },
         ),
         (
             StartDecisionFacts {
@@ -543,10 +685,84 @@ fn matrix_a1_a7_cases() {
                 requested_session_state: None,
                 requested_session_branch_matches: true,
                 branch_exists: true,
+                prior_inactive_branch_state_exists: false,
                 branch_bound_to_other_active_session: true,
+                resume_requested: false,
+                recover_requested: false,
             },
             StartDecision::Block {
-                code: "A7_BRANCH_BOUND_ACTIVE_OTHER",
+                code: "ACTIVE_BINDING_REQUIRES_RESUME",
+            },
+        ),
+        (
+            StartDecisionFacts {
+                requested_session_exists: false,
+                requested_session_state: None,
+                requested_session_branch_matches: true,
+                branch_exists: true,
+                prior_inactive_branch_state_exists: true,
+                branch_bound_to_other_active_session: false,
+                resume_requested: false,
+                recover_requested: false,
+            },
+            StartDecision::Block {
+                code: "PRIOR_STATE_REQUIRES_RECOVER",
+            },
+        ),
+        (
+            StartDecisionFacts {
+                requested_session_exists: false,
+                requested_session_state: None,
+                requested_session_branch_matches: true,
+                branch_exists: true,
+                prior_inactive_branch_state_exists: true,
+                branch_bound_to_other_active_session: false,
+                resume_requested: false,
+                recover_requested: true,
+            },
+            StartDecision::Recover,
+        ),
+        (
+            StartDecisionFacts {
+                requested_session_exists: false,
+                requested_session_state: None,
+                requested_session_branch_matches: true,
+                branch_exists: true,
+                prior_inactive_branch_state_exists: false,
+                branch_bound_to_other_active_session: false,
+                resume_requested: false,
+                recover_requested: true,
+            },
+            StartDecision::Block {
+                code: "RECOVER_REQUIRES_PRIOR_STATE",
+            },
+        ),
+        (
+            StartDecisionFacts {
+                requested_session_exists: true,
+                requested_session_state: Some(SessionStateClass::Active),
+                requested_session_branch_matches: true,
+                branch_exists: true,
+                prior_inactive_branch_state_exists: false,
+                branch_bound_to_other_active_session: false,
+                resume_requested: true,
+                recover_requested: false,
+            },
+            StartDecision::Resume,
+        ),
+        (
+            StartDecisionFacts {
+                requested_session_exists: true,
+                requested_session_state: Some(SessionStateClass::Active),
+                requested_session_branch_matches: false,
+                branch_exists: true,
+                prior_inactive_branch_state_exists: false,
+                branch_bound_to_other_active_session: false,
+                resume_requested: true,
+                recover_requested: false,
+            },
+            StartDecision::Block {
+                code: "RESUME_NOT_RESUMABLE",
             },
         ),
     ];
@@ -558,4 +774,116 @@ fn matrix_a1_a7_cases() {
             "facts={facts:?}"
         );
     }
+}
+
+#[test]
+fn worktree_root_precedence_prefers_cli_then_repo_then_global_then_default() {
+    let temp = tempfile::tempdir().expect("tempdir");
+    init_git_repo(temp.path());
+    let cli_root = temp.path().join("cli-root");
+    let repo_cfg_root = temp.path().join("repo-config-root");
+    let global_cfg_root = temp.path().join("global-config-root");
+    let repo_config = temp.path().join(".nox").join("session.yaml");
+    std::fs::create_dir_all(repo_config.parent().expect("repo config parent"))
+        .expect("create repo config parent");
+    std::fs::write(
+        &repo_config,
+        format!("worktree_root: \"{}\"\n", repo_cfg_root.display()),
+    )
+    .expect("write repo config");
+    let global_config = temp.path().join("config.toml");
+    std::fs::write(
+        &global_config,
+        format!("worktree_root = \"{}\"\n", global_cfg_root.display()),
+    )
+    .expect("write global config");
+
+    let resolved_cli = resolve_worktree_root(
+        temp.path(),
+        Some(&cli_root),
+        &repo_config,
+        &global_config,
+    )
+    .expect("resolve cli");
+    assert_eq!(resolved_cli.source, WorktreeRootSource::Cli);
+    assert_eq!(resolved_cli.root_path, cli_root);
+
+    let resolved_repo = resolve_worktree_root(temp.path(), None, &repo_config, &global_config)
+        .expect("resolve repo");
+    assert_eq!(resolved_repo.source, WorktreeRootSource::RepoConfig);
+    assert_eq!(resolved_repo.root_path, repo_cfg_root);
+
+    std::fs::write(&repo_config, "bootstrap: true\n").expect("overwrite repo config");
+    let resolved_global = resolve_worktree_root(temp.path(), None, &repo_config, &global_config)
+        .expect("resolve global");
+    assert_eq!(resolved_global.source, WorktreeRootSource::GlobalConfig);
+    assert_eq!(resolved_global.root_path, global_cfg_root);
+
+    std::fs::remove_file(&global_config).expect("remove global config");
+    let resolved_default = resolve_worktree_root(temp.path(), None, &repo_config, &global_config)
+        .expect("resolve default");
+    assert_eq!(resolved_default.source, WorktreeRootSource::Default);
+    assert_eq!(
+        resolved_default.root_path,
+        temp.path()
+            .parent()
+            .expect("repo parent")
+            .join(".nox-worktrees")
+            .join(temp.path().file_name().expect("repo name"))
+    );
+}
+
+#[test]
+fn canonical_session_worktree_path_uses_root_session_id_and_worktree_suffix() {
+    let temp = tempfile::tempdir().expect("tempdir");
+    let resolved_root = temp.path().join("external-worktrees");
+    let canonical = canonical_session_worktree_path(&resolved_root, "ses-demo")
+        .expect("canonical worktree path");
+    assert_eq!(
+        canonical,
+        resolved_root.join("ses-demo").join("worktree")
+    );
+}
+
+#[test]
+fn canonical_session_worktree_path_rejects_relative_root_and_empty_session_id() {
+    let err_relative = canonical_session_worktree_path(Path::new("relative/root"), "ses-a")
+        .expect_err("relative root must fail");
+    assert!(
+        err_relative.contains("worktree root must be absolute"),
+        "err={err_relative}"
+    );
+
+    let temp = tempfile::tempdir().expect("tempdir");
+    let err_empty = canonical_session_worktree_path(temp.path(), "   ")
+        .expect_err("empty session id must fail");
+    assert!(
+        err_empty.contains("session id cannot be empty"),
+        "err={err_empty}"
+    );
+}
+
+#[test]
+fn worktree_path_validation_accepts_child_path_under_root() {
+    let temp = tempfile::tempdir().expect("tempdir");
+    let root = temp.path().join("root");
+    let candidate = root.join("ses-valid").join("worktree");
+    std::fs::create_dir_all(&root).expect("create root");
+
+    validate_worktree_path_within_root(&root, &candidate).expect("candidate under root");
+}
+
+#[test]
+fn worktree_path_validation_blocks_escape_outside_root() {
+    let temp = tempfile::tempdir().expect("tempdir");
+    let root = temp.path().join("root");
+    let outside = temp.path().join("outside").join("ses-x").join("worktree");
+    std::fs::create_dir_all(&root).expect("create root");
+
+    let err = validate_worktree_path_within_root(&root, &outside)
+        .expect_err("outside path must be blocked");
+    assert!(
+        err.contains("escaped resolved worktree root"),
+        "err={err}"
+    );
 }

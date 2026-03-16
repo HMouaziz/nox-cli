@@ -1,7 +1,9 @@
 #[path = "../src/session/bootstrap.rs"]
 mod session_bootstrap;
 
-use session_bootstrap::{execute_bootstrap_steps_with_timeout, BootstrapPlan};
+use session_bootstrap::{
+    detect_package_manager, execute_bootstrap_steps_with_timeout, BootstrapPlan, InstallStrategy,
+};
 use std::path::Path;
 use std::process::Command;
 use std::time::Duration;
@@ -39,6 +41,24 @@ fn read_trimmed_lines(path: &Path) -> Vec<String> {
         .collect()
 }
 
+fn default_worktree_path(repo: &Path, session_id: &str) -> std::path::PathBuf {
+    repo.parent()
+        .expect("repo parent")
+        .join(".nox-worktrees")
+        .join(repo.file_name().expect("repo name"))
+        .join(session_id)
+        .join("worktree")
+}
+
+fn write_strategy_fixture(repo_root: &Path, strategy: &str, dependency_command: &str) {
+    std::fs::create_dir_all(repo_root.join(".nox")).expect("create .nox");
+    let config = format!(
+        "dependency_install:\n  command: \"{}\"\ninstall_strategy: \"{}\"\n",
+        dependency_command, strategy
+    );
+    std::fs::write(repo_root.join(".nox").join("session.yaml"), config).expect("write config");
+}
+
 #[test]
 fn enforces_step_order_secrets_before_dependency() {
     let temp = tempfile::tempdir().expect("tempdir");
@@ -49,6 +69,7 @@ fn enforces_step_order_secrets_before_dependency() {
     let plan = BootstrapPlan {
         secrets_copy: Some(command_append("secrets_copy")),
         dependency_install: Some(command_append("dependency_install")),
+        install_strategy: InstallStrategy::IfMissing,
     };
 
     let result = execute_bootstrap_steps_with_timeout(
@@ -82,6 +103,7 @@ fn blocks_non_worktree_execution_when_worktree_escapes_session_root() {
     let plan = BootstrapPlan {
         secrets_copy: Some(command_append("secrets_copy")),
         dependency_install: None,
+        install_strategy: InstallStrategy::IfMissing,
     };
 
     let err = execute_bootstrap_steps_with_timeout(
@@ -104,6 +126,7 @@ fn timeout_marks_step_failed_and_stops_remaining_required_steps() {
     let plan = BootstrapPlan {
         secrets_copy: Some(command_sleep_one_second()),
         dependency_install: Some(command_append("dependency_should_not_run")),
+        install_strategy: InstallStrategy::IfMissing,
     };
 
     let result = execute_bootstrap_steps_with_timeout(
@@ -133,6 +156,7 @@ fn first_failing_required_step_stops_following_step() {
     let plan = BootstrapPlan {
         secrets_copy: Some(command_fail()),
         dependency_install: Some(command_append("dependency_should_not_run")),
+        install_strategy: InstallStrategy::IfMissing,
     };
 
     let result = execute_bootstrap_steps_with_timeout(
@@ -356,4 +380,272 @@ fn absent_config_runs_zero_bootstrap_steps_and_emits_skipped_contract() {
     assert!(raw.contains("\"state\": \"active\""));
     assert!(raw.contains("bootstrap skipped: no configured steps"));
     assert_eq!(raw.matches("\"step_name\"").count(), 0);
+}
+
+#[test]
+fn manager_detection_precedence_prefers_workspace_over_package_manager() {
+    let temp = tempfile::tempdir().expect("tempdir");
+    std::fs::write(temp.path().join("pnpm-workspace.yaml"), "packages:\n  - apps/*\n")
+        .expect("write workspace");
+    std::fs::write(
+        temp.path().join("package.json"),
+        "{\n  \"name\": \"demo\",\n  \"packageManager\": \"npm@10.5.0\"\n}\n",
+    )
+    .expect("write package json");
+
+    let manager = detect_package_manager(temp.path()).expect("detect manager");
+    assert_eq!(manager, "pnpm");
+}
+
+#[test]
+fn manager_detection_precedence_prefers_package_manager_over_lockfile() {
+    let temp = tempfile::tempdir().expect("tempdir");
+    std::fs::write(
+        temp.path().join("package.json"),
+        "{\n  \"name\": \"demo\",\n  \"packageManager\": \"pnpm@9.0.0\"\n}\n",
+    )
+    .expect("write package json");
+    std::fs::write(temp.path().join("package-lock.json"), "{}\n").expect("write lockfile");
+
+    let manager = detect_package_manager(temp.path()).expect("detect manager");
+    assert_eq!(manager, "pnpm");
+}
+
+#[test]
+fn manager_detection_lockfile_precedence_prefers_pnpm_lock() {
+    let temp = tempfile::tempdir().expect("tempdir");
+    std::fs::write(temp.path().join("pnpm-lock.yaml"), "lockfileVersion: '9.0'\n")
+        .expect("write pnpm lock");
+    std::fs::write(temp.path().join("package-lock.json"), "{}\n").expect("write npm lock");
+
+    let manager = detect_package_manager(temp.path()).expect("detect manager");
+    assert_eq!(manager, "pnpm");
+}
+
+#[test]
+fn manager_detection_defaults_to_npm_when_no_signals_exist() {
+    let temp = tempfile::tempdir().expect("tempdir");
+    let manager = detect_package_manager(temp.path()).expect("detect manager");
+    assert_eq!(manager, "npm");
+}
+
+#[test]
+fn manager_detection_blocks_conflicting_package_manager_value() {
+    let temp = tempfile::tempdir().expect("tempdir");
+    std::fs::write(
+        temp.path().join("package.json"),
+        "{\n  \"name\": \"demo\",\n  \"packageManager\": \"npm@10.0.0, pnpm@9.0.0\"\n}\n",
+    )
+    .expect("write package json");
+
+    let err = detect_package_manager(temp.path()).expect_err("expected conflict block");
+    assert!(
+        err.contains("conflicting packageManager signals at same precedence level"),
+        "err={err}"
+    );
+}
+
+#[test]
+fn install_strategy_never_skips_dependency_install() {
+    let temp = tempfile::tempdir().expect("tempdir");
+    let session_root = temp.path().join("session");
+    let worktree = session_root.join("worktree");
+    std::fs::create_dir_all(&worktree).expect("create worktree");
+
+    let plan = BootstrapPlan {
+        secrets_copy: Some(command_append("secrets_copy")),
+        dependency_install: Some(command_append("dependency_install")),
+        install_strategy: InstallStrategy::Never,
+    };
+
+    let result = execute_bootstrap_steps_with_timeout(
+        &session_root,
+        &worktree,
+        &plan,
+        Duration::from_secs(5),
+    )
+    .expect("bootstrap executes");
+    assert_eq!(result.steps.len(), 1);
+    assert_eq!(result.steps[0].step_name, "secrets_copy");
+}
+
+#[test]
+fn install_strategy_if_missing_runs_only_when_node_modules_missing() {
+    let temp = tempfile::tempdir().expect("tempdir");
+    let session_root = temp.path().join("session");
+    let worktree = session_root.join("worktree");
+    std::fs::create_dir_all(&worktree).expect("create worktree");
+
+    let plan = BootstrapPlan {
+        secrets_copy: None,
+        dependency_install: Some(command_append("dependency_install")),
+        install_strategy: InstallStrategy::IfMissing,
+    };
+
+    let first = execute_bootstrap_steps_with_timeout(
+        &session_root,
+        &worktree,
+        &plan,
+        Duration::from_secs(5),
+    )
+    .expect("first run");
+    assert_eq!(first.steps.len(), 1);
+    assert_eq!(first.steps[0].step_name, "dependency_install");
+
+    std::fs::create_dir_all(worktree.join("node_modules")).expect("create node_modules");
+    let second = execute_bootstrap_steps_with_timeout(
+        &session_root,
+        &worktree,
+        &plan,
+        Duration::from_secs(5),
+    )
+    .expect("second run");
+    assert_eq!(second.steps.len(), 0);
+}
+
+#[test]
+fn install_strategy_always_runs_even_when_node_modules_present() {
+    let temp = tempfile::tempdir().expect("tempdir");
+    let session_root = temp.path().join("session");
+    let worktree = session_root.join("worktree");
+    std::fs::create_dir_all(worktree.join("node_modules")).expect("create node_modules");
+
+    let plan = BootstrapPlan {
+        secrets_copy: None,
+        dependency_install: Some(command_append("dependency_install")),
+        install_strategy: InstallStrategy::Always,
+    };
+
+    let result = execute_bootstrap_steps_with_timeout(
+        &session_root,
+        &worktree,
+        &plan,
+        Duration::from_secs(5),
+    )
+    .expect("bootstrap executes");
+    assert_eq!(result.steps.len(), 1);
+    assert_eq!(result.steps[0].step_name, "dependency_install");
+}
+
+#[test]
+fn env_marker_is_persisted_with_required_fields() {
+    let temp = tempfile::tempdir().expect("tempdir");
+    init_git_repo(temp.path());
+    write_strategy_fixture(temp.path(), "if-missing", &command_append("install"));
+
+    let output = run_nox(temp.path(), ["session", "start", "--id", "ses-marker"]);
+    assert!(
+        output.status.success(),
+        "stderr: {}",
+        String::from_utf8_lossy(&output.stderr)
+    );
+
+    let marker_path = temp
+        .path()
+        .join(".nox")
+        .join("sessions")
+        .join("ses-marker")
+        .join("env-state.json");
+    let raw = std::fs::read_to_string(&marker_path).expect("read env marker");
+    assert!(raw.contains("\"manager\": "));
+    assert!(raw.contains("\"lockfile_hash\": "));
+    assert!(raw.contains("\"toolchain_fingerprint\": "));
+}
+
+#[test]
+fn resume_rerun_triggers_only_on_lockfile_change_or_strategy_always() {
+    let temp = tempfile::tempdir().expect("tempdir");
+    init_git_repo(temp.path());
+    write_strategy_fixture(temp.path(), "if-missing", &command_append("install"));
+
+    let first = run_nox(temp.path(), ["session", "start", "--id", "ses-trigger"]);
+    assert!(
+        first.status.success(),
+        "stderr: {}",
+        String::from_utf8_lossy(&first.stderr)
+    );
+
+    let install_log = default_worktree_path(temp.path(), "ses-trigger").join("order.txt");
+    assert_eq!(read_trimmed_lines(&install_log).len(), 1);
+
+    let resume_no_change = run_nox(
+        temp.path(),
+        ["session", "start", "--id", "ses-trigger", "--resume"],
+    );
+    assert!(
+        resume_no_change.status.success(),
+        "stderr: {}",
+        String::from_utf8_lossy(&resume_no_change.stderr)
+    );
+    assert_eq!(read_trimmed_lines(&install_log).len(), 1);
+
+    std::fs::write(temp.path().join("package-lock.json"), "{\n  \"lockfileVersion\": 3\n}\n")
+        .expect("write lockfile");
+    let resume_lock_change = run_nox(
+        temp.path(),
+        ["session", "start", "--id", "ses-trigger", "--resume"],
+    );
+    assert!(
+        resume_lock_change.status.success(),
+        "stderr: {}",
+        String::from_utf8_lossy(&resume_lock_change.stderr)
+    );
+    assert_eq!(read_trimmed_lines(&install_log).len(), 2);
+
+    write_strategy_fixture(temp.path(), "always", &command_append("install"));
+    let resume_always = run_nox(
+        temp.path(),
+        ["session", "start", "--id", "ses-trigger", "--resume"],
+    );
+    assert!(
+        resume_always.status.success(),
+        "stderr: {}",
+        String::from_utf8_lossy(&resume_always.stderr)
+    );
+    assert_eq!(read_trimmed_lines(&install_log).len(), 3);
+}
+
+#[test]
+fn toolchain_rust_mismatch_blocks_session_start_with_deterministic_remediation() {
+    let temp = tempfile::tempdir().expect("tempdir");
+    init_git_repo(temp.path());
+    std::fs::write(
+        temp.path().join("rust-toolchain.toml"),
+        "[toolchain]\nchannel = \"0.0.0\"\n",
+    )
+    .expect("write rust toolchain");
+
+    let output = run_nox(temp.path(), ["session", "start", "--id", "ses-rust-mismatch"]);
+    assert!(!output.status.success(), "expected mismatch failure");
+
+    let stderr = String::from_utf8_lossy(&output.stderr);
+    assert!(
+        stderr.contains("toolchain check failed: rust version mismatch"),
+        "stderr={stderr}"
+    );
+    assert!(
+        stderr.contains("Remediation: switch local Rust toolchain to match rust-toolchain.toml"),
+        "stderr={stderr}"
+    );
+}
+
+#[test]
+fn toolchain_mismatch_blocks_before_dependency_install_runs() {
+    let temp = tempfile::tempdir().expect("tempdir");
+    init_git_repo(temp.path());
+    write_strategy_fixture(temp.path(), "always", &command_append("dependency_install"));
+    std::fs::write(
+        temp.path().join("rust-toolchain.toml"),
+        "[toolchain]\nchannel = \"0.0.0\"\n",
+    )
+    .expect("write rust toolchain");
+
+    let output = run_nox(temp.path(), ["session", "start", "--id", "ses-rust-gate"]);
+    assert!(!output.status.success(), "expected mismatch failure");
+
+    let install_log = default_worktree_path(temp.path(), "ses-rust-gate").join("order.txt");
+    assert!(
+        !install_log.exists(),
+        "dependency install should not run on toolchain mismatch"
+    );
 }

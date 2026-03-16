@@ -57,8 +57,10 @@ fn write_state(
 
 fn create_active_session(repo: &Path, session_id: &str, branch: &str) -> std::path::PathBuf {
     let worktree = repo
-        .join(".nox")
-        .join("sessions")
+        .parent()
+        .expect("repo parent")
+        .join(".nox-worktrees")
+        .join(repo.file_name().expect("repo name"))
         .join(session_id)
         .join("worktree");
     let worktree_arg = worktree.display().to_string();
@@ -327,4 +329,173 @@ fn session_quit_with_explicit_id_bypasses_inference_when_multiple_active_session
         !stdout.contains("ambiguous active session candidates"),
         "stdout={stdout}"
     );
+}
+
+fn check_lines(stdout: &str) -> Vec<&str> {
+    stdout
+        .lines()
+        .filter(|line| line.starts_with("check="))
+        .collect()
+}
+
+#[test]
+fn session_doctor_plain_report_shape_and_order_are_deterministic() {
+    let temp = tempfile::tempdir().expect("tempdir");
+    init_git_repo(temp.path());
+    let start = run_nox(temp.path(), ["session", "start", "--id", "ses-doctor-pass"]);
+    assert!(
+        start.status.success(),
+        "stderr: {}",
+        String::from_utf8_lossy(&start.stderr)
+    );
+
+    let output = run_nox(
+        temp.path(),
+        ["--plain", "session", "doctor", "--id", "ses-doctor-pass"],
+    );
+    assert!(
+        output.status.success(),
+        "stderr: {}",
+        String::from_utf8_lossy(&output.stderr)
+    );
+
+    let stdout = String::from_utf8_lossy(&output.stdout);
+    assert!(stdout.contains("doctor_schema_version=1"), "stdout={stdout}");
+    assert!(stdout.contains("session_id=ses-doctor-pass"), "stdout={stdout}");
+
+    let checks = check_lines(&stdout);
+    assert_eq!(checks.len(), 7, "stdout={stdout}");
+    assert!(checks[0].starts_with("check=session_binding status="));
+    assert!(checks[1].starts_with("check=worktree_path status="));
+    assert!(checks[2].starts_with("check=git_worktree_integrity status="));
+    assert!(checks[3].starts_with("check=toolchain status="));
+    assert!(checks[4].starts_with("check=env_source_of_truth status="));
+    assert!(checks[5].starts_with("check=env_marker status="));
+    assert!(checks[6].starts_with("check=state_integrity status="));
+}
+
+#[test]
+fn session_doctor_warn_only_returns_zero_exit() {
+    let temp = tempfile::tempdir().expect("tempdir");
+    init_git_repo(temp.path());
+    let start = run_nox(temp.path(), ["session", "start", "--id", "ses-doctor-warn"]);
+    assert!(
+        start.status.success(),
+        "stderr: {}",
+        String::from_utf8_lossy(&start.stderr)
+    );
+    let marker_path = temp
+        .path()
+        .join(".nox")
+        .join("sessions")
+        .join("ses-doctor-warn")
+        .join("env-state.json");
+    std::fs::remove_file(&marker_path).expect("remove env marker");
+
+    let output = run_nox(
+        temp.path(),
+        ["--plain", "session", "doctor", "--id", "ses-doctor-warn"],
+    );
+    assert!(
+        output.status.success(),
+        "warn-only doctor should exit zero: stderr={}",
+        String::from_utf8_lossy(&output.stderr)
+    );
+    let stdout = String::from_utf8_lossy(&output.stdout);
+    assert!(
+        stdout.contains("check=env_marker status=warn"),
+        "stdout={stdout}"
+    );
+}
+
+#[test]
+fn session_doctor_fail_returns_non_zero_exit() {
+    let temp = tempfile::tempdir().expect("tempdir");
+    init_git_repo(temp.path());
+    let start = run_nox(temp.path(), ["session", "start", "--id", "ses-doctor-fail"]);
+    assert!(
+        start.status.success(),
+        "stderr: {}",
+        String::from_utf8_lossy(&start.stderr)
+    );
+
+    let worktree = temp
+        .path()
+        .parent()
+        .expect("repo parent")
+        .join(".nox-worktrees")
+        .join(temp.path().file_name().expect("repo name"))
+        .join("ses-doctor-fail")
+        .join("worktree");
+    let remove = Command::new("git")
+        .current_dir(temp.path())
+        .args(["worktree", "remove", "--force", &slash_path(&worktree)])
+        .output()
+        .expect("remove worktree");
+    assert!(
+        remove.status.success(),
+        "git worktree remove failed: {}",
+        String::from_utf8_lossy(&remove.stderr)
+    );
+
+    let output = run_nox(
+        temp.path(),
+        ["--plain", "session", "doctor", "--id", "ses-doctor-fail"],
+    );
+    assert!(!output.status.success(), "expected fail exit");
+    let stdout = String::from_utf8_lossy(&output.stdout);
+    assert!(
+        stdout.contains("check=worktree_path status=fail"),
+        "stdout={stdout}"
+    );
+    assert!(
+        stdout.contains("check=git_worktree_integrity status=fail"),
+        "stdout={stdout}"
+    );
+}
+
+#[test]
+fn session_doctor_reports_state_integrity_failure_for_corrupt_state() {
+    let temp = tempfile::tempdir().expect("tempdir");
+    init_git_repo(temp.path());
+    let state_dir = temp.path().join(".nox").join("sessions").join("ses-corrupt");
+    std::fs::create_dir_all(&state_dir).expect("create state dir");
+    std::fs::write(state_dir.join("state.json"), "{not-json").expect("write corrupt state");
+
+    let output = run_nox(
+        temp.path(),
+        ["--plain", "session", "doctor", "--id", "ses-corrupt"],
+    );
+    assert!(!output.status.success(), "expected fail exit");
+
+    let stdout = String::from_utf8_lossy(&output.stdout);
+    assert!(
+        stdout.contains("check=state_integrity status=fail"),
+        "stdout={stdout}"
+    );
+}
+
+#[test]
+fn session_doctor_toolchain_mismatch_is_failed_check() {
+    let temp = tempfile::tempdir().expect("tempdir");
+    init_git_repo(temp.path());
+    let start = run_nox(temp.path(), ["session", "start", "--id", "ses-doctor-toolchain"]);
+    assert!(
+        start.status.success(),
+        "stderr: {}",
+        String::from_utf8_lossy(&start.stderr)
+    );
+    std::fs::write(
+        temp.path().join("rust-toolchain.toml"),
+        "[toolchain]\nchannel = \"0.0.0\"\n",
+    )
+    .expect("write rust-toolchain");
+
+    let output = run_nox(
+        temp.path(),
+        ["--plain", "session", "doctor", "--id", "ses-doctor-toolchain"],
+    );
+    assert!(!output.status.success(), "expected fail exit");
+    let stdout = String::from_utf8_lossy(&output.stdout);
+    assert!(stdout.contains("check=toolchain status=fail"), "stdout={stdout}");
 }

@@ -54,10 +54,12 @@ nox --no-color session status
 
 Plain deterministic mode guarantees line-based stable output contracts and disables rich table/progress rendering.
 
-Progress behavior by mode:
-- human-rich: scoped progress messages for bootstrap and pipeline stages
-- plain-deterministic: line-based summaries in exact shape  
-  `scope=<bootstrap|pipeline> unit=<step_or_stage> status=<running|done|failed|timed_out> duration_ms=<n>`
+Start activity contract (exact plain line shape):
+`stage=<resolver|worktree|bootstrap_plan|bootstrap_run> status=<running|done|failed|skipped> duration_ms=<n>`
+
+Rules:
+- key order is fixed exactly as shown
+- `duration_ms=0` when `status=running`
 
 ## Session Lifecycle
 
@@ -97,6 +99,62 @@ Quit session and delete session branch:
 nox session quit --id feat-123 --repo C:\path\to\repo --delete-branch
 ```
 
+Recover existing branch with prior inactive session state:
+
+```powershell
+nox session start --branch feat-123 --recover
+```
+
+Resume existing active session id:
+
+```powershell
+nox session start --id feat-123 --resume
+```
+
+External worktree root precedence:
+- `--worktree-root`
+- repo config `.nox/session.yaml`
+- global config `~/.config/nox/config.toml`
+- default `<repo-parent>/.nox-worktrees/<repo-name>/`
+
+Canonical worktree path:
+- `<worktree-root>/<session_id>/worktree`
+
+Common existing-branch behavior:
+- existing branch + no active binding + no prior session state -> create path (no `--recover` required)
+- existing branch + prior inactive session state -> blocked until explicit `--recover`
+- active binding -> blocked; use `--resume --id <session_id>`
+
+## Session Doctor
+
+Run doctor:
+
+```powershell
+nox --plain session doctor --id feat-123
+```
+
+Plain output lines:
+- `doctor_schema_version=1`
+- `session_id=<id>`
+- `check=<session_binding|worktree_path|git_worktree_integrity|toolchain|env_source_of_truth|env_marker|state_integrity> status=<pass|warn|fail> detail=<message>`
+
+Check line ordering is deterministic and fixed to:
+1. `session_binding`
+2. `worktree_path`
+3. `git_worktree_integrity`
+4. `toolchain`
+5. `env_source_of_truth`
+6. `env_marker`
+7. `state_integrity`
+
+Doctor exit semantics:
+
+| Result | Exit code |
+|---|---|
+| all checks `pass` | `0` |
+| one or more `warn` and no `fail` | `0` |
+| one or more `fail` | `1` |
+
 ## Session Config
 
 Optional bootstrap config lives at `.nox/session.yaml` in the target repo:
@@ -106,7 +164,13 @@ secrets_copy:
   command: "echo no-secrets-step"
 dependency_install:
   command: "echo no-deps-step"
+install_strategy: "if-missing"
 ```
+
+Install strategy values:
+- `never`: never run dependency install
+- `if-missing`: run only if `node_modules` is missing
+- `always`: always run dependency install
 
 Bootstrap default behavior when config is absent:
 - if `.nox/session.yaml` does not exist, session start runs zero bootstrap steps

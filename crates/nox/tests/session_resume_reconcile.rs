@@ -93,13 +93,16 @@ fn write_fixture_state(
     write_state(&state_path, &fixture).expect("write fixture state");
 }
 
+fn default_worktree_root(repo: &Path) -> std::path::PathBuf {
+    repo.parent()
+        .expect("repo parent")
+        .join(".nox-worktrees")
+        .join(repo.file_name().expect("repo name"))
+}
+
 fn create_active_session(repo: &Path, session_id: &str, branch: &str) -> std::path::PathBuf {
     git(repo, &["branch", branch]);
-    let worktree_path = repo
-        .join(".nox")
-        .join("sessions")
-        .join(session_id)
-        .join("worktree");
+    let worktree_path = default_worktree_root(repo).join(session_id).join("worktree");
     std::fs::create_dir_all(worktree_path.parent().expect("session parent"))
         .expect("create session parent");
     let worktree_path_arg = worktree_path.to_string_lossy().to_string();
@@ -123,11 +126,13 @@ fn resume_without_id_is_rejected_deterministically() {
 }
 
 #[test]
-fn explicit_resume_with_id_accepts_eligible_state() {
+fn explicit_resume_with_id_blocks_inactive_state() {
     let temp = tempfile::tempdir().expect("tempdir");
     init_git_repo(temp.path());
     let branch = "feature/r3";
-    let worktree_path = temp.path().join(".nox").join("sessions").join("ses-resume-ok").join("worktree");
+    let worktree_path = default_worktree_root(temp.path())
+        .join("ses-resume-ok")
+        .join("worktree");
     std::fs::create_dir_all(&worktree_path).expect("create worktree");
     git(temp.path(), &["branch", branch]);
     write_fixture_state(temp.path(), "ses-resume-ok", "closed", branch, &worktree_path);
@@ -144,20 +149,19 @@ fn explicit_resume_with_id_accepts_eligible_state() {
             "--resume",
         ],
     );
-    assert!(
-        output.status.success(),
-        "stderr: {}",
-        String::from_utf8_lossy(&output.stderr)
+    assert!(!output.status.success(), "expected inactive resume to block");
+    let err = extract_custom_error(&output);
+    assert_eq!(
+        err,
+        "session start blocked: session is not active; use --recover --branch <branch> or start a new session."
     );
-    let stdout = String::from_utf8_lossy(&output.stdout);
-    assert!(stdout.contains("session_start id=ses-resume-ok"), "stdout={stdout}");
 }
 
 #[test]
 fn reconcile_r1_marks_failed_when_active_branch_missing() {
     let temp = tempfile::tempdir().expect("tempdir");
     init_git_repo(temp.path());
-    let worktree_path = temp.path().join(".nox").join("sessions").join("ses-r1").join("worktree");
+    let worktree_path = default_worktree_root(temp.path()).join("ses-r1").join("worktree");
     std::fs::create_dir_all(&worktree_path).expect("create worktree");
     write_fixture_state(temp.path(), "ses-r1", "active", "feature/r1", &worktree_path);
 
@@ -178,7 +182,7 @@ fn reconcile_r1_marks_failed_when_active_branch_missing() {
 fn reconcile_r2_marks_failed_when_active_worktree_missing() {
     let temp = tempfile::tempdir().expect("tempdir");
     init_git_repo(temp.path());
-    let worktree_path = temp.path().join(".nox").join("sessions").join("ses-r2").join("worktree");
+    let worktree_path = default_worktree_root(temp.path()).join("ses-r2").join("worktree");
     git(temp.path(), &["branch", "feature/r2"]);
     write_fixture_state(temp.path(), "ses-r2", "active", "feature/r2", &worktree_path);
 
@@ -221,7 +225,7 @@ fn reconcile_r4_blocks_corrupted_state() {
 fn reconcile_r5_blocks_branch_mismatch() {
     let temp = tempfile::tempdir().expect("tempdir");
     init_git_repo(temp.path());
-    let worktree_path = temp.path().join(".nox").join("sessions").join("ses-r5").join("worktree");
+    let worktree_path = default_worktree_root(temp.path()).join("ses-r5").join("worktree");
     std::fs::create_dir_all(&worktree_path).expect("create worktree");
     git(temp.path(), &["branch", "feature/r5-persisted"]);
     write_fixture_state(
@@ -253,7 +257,9 @@ fn reconcile_r5_blocks_branch_mismatch() {
 fn idempotency_repeated_resume_on_blocked_state_keeps_terminal_state_stable() {
     let temp = tempfile::tempdir().expect("tempdir");
     init_git_repo(temp.path());
-    let worktree_path = temp.path().join(".nox").join("sessions").join("ses-idem-block").join("worktree");
+    let worktree_path = default_worktree_root(temp.path())
+        .join("ses-idem-block")
+        .join("worktree");
     std::fs::create_dir_all(&worktree_path).expect("create worktree");
     write_fixture_state(
         temp.path(),
@@ -307,7 +313,9 @@ fn idempotency_repeated_resume_after_success_keeps_active_binding() {
     let temp = tempfile::tempdir().expect("tempdir");
     init_git_repo(temp.path());
     let branch = "feature/idem-success";
-    let worktree_path = temp.path().join(".nox").join("sessions").join("ses-idem-success").join("worktree");
+    let worktree_path = default_worktree_root(temp.path())
+        .join("ses-idem-success")
+        .join("worktree");
     std::fs::create_dir_all(&worktree_path).expect("create worktree");
     git(temp.path(), &["branch", branch]);
     write_fixture_state(temp.path(), "ses-idem-success", "closed", branch, &worktree_path);
@@ -324,7 +332,12 @@ fn idempotency_repeated_resume_after_success_keeps_active_binding() {
             "--resume",
         ],
     );
-    assert!(first.status.success(), "first resume should succeed");
+    assert!(!first.status.success(), "first resume should be blocked (inactive state)");
+    let first_err = extract_custom_error(&first);
+    assert_eq!(
+        first_err,
+        "session start blocked: session is not active; use --recover --branch <branch> or start a new session."
+    );
 
     let second = run_nox(
         temp.path(),
@@ -338,9 +351,15 @@ fn idempotency_repeated_resume_after_success_keeps_active_binding() {
             "--resume",
         ],
     );
-    assert!(!second.status.success(), "second resume should be blocked as active");
-    let stderr = String::from_utf8_lossy(&second.stderr);
-    assert!(stderr.contains("already active"), "stderr={stderr}");
+    assert!(
+        !second.status.success(),
+        "second resume should remain blocked for same inactive state"
+    );
+    let second_err = extract_custom_error(&second);
+    assert_eq!(
+        second_err,
+        "session start blocked: session is not active; use --recover --branch <branch> or start a new session."
+    );
 
     let state_path = temp
         .path()
@@ -349,7 +368,7 @@ fn idempotency_repeated_resume_after_success_keeps_active_binding() {
         .join("ses-idem-success")
         .join("state.json");
     let state = std::fs::read_to_string(state_path).expect("read state");
-    assert!(state.contains("\"state\": \"active\""));
+    assert!(state.contains("\"state\": \"closed\""));
     assert!(state.contains(&format!("\"branch\": \"{branch}\"")));
 }
 
