@@ -4,6 +4,50 @@
 
 ## Install
 
+### Windows Installer
+
+Download the Windows installer artifact from the `nox-cli` release or CI
+artifact named `nox-windows-x86_64-installer`.
+
+Preferred team install path:
+
+```powershell
+nox-windows-x86_64-setup-v0.14.0.exe
+```
+
+Double-click the setup executable. It installs `nox.exe` to:
+
+```powershell
+%LOCALAPPDATA%\nox\bin
+```
+
+The installer prepends that directory to the user `PATH`. Open a new terminal
+after installation, then verify:
+
+```powershell
+nox --version
+nox -v
+nox session --help
+```
+
+Scriptable install fallback:
+
+```powershell
+Expand-Archive .\nox-windows-x86_64-installer-v0.14.0.zip -DestinationPath .\nox-installer
+powershell -ExecutionPolicy Bypass -File .\nox-installer\install-nox.ps1
+```
+
+Upgrade by running the newest setup executable again. Uninstall with the ZIP
+fallback script:
+
+```powershell
+powershell -ExecutionPolicy Bypass -File .\nox-installer\uninstall-nox.ps1 -RemovePath
+```
+
+### Developer Install
+
+From a source checkout:
+
 ```powershell
 scripts\cargo.cmd install --path crates/nox --force
 ```
@@ -11,9 +55,22 @@ scripts\cargo.cmd install --path crates/nox --force
 Verify install:
 
 ```powershell
+nox --version
 nox --help
 nox session --help
 ```
+
+## Distribution Release Gates
+
+The supported release identity for downloadable artifacts is the `nox` package
+at `crates/nox/Cargo.toml`. Workspace release metadata is validated before
+publishing, and the master release workflow must keep these gates:
+
+- release metadata validation
+- duplicate tag/version guard
+- SDD file exclusion from exported source
+- release metadata/provenance file generation
+- release artifact preparation and upload
 
 ## Quick Start
 
@@ -117,8 +174,37 @@ External worktree root precedence:
 - global config `~/.config/nox/config.toml`
 - default `<repo-parent>/.nox-worktrees/<repo-name>/`
 
+Supported repo-local configuration path:
+
+```powershell
+nox session worktree-root --path C:\worktrees\my-repo
+nox session worktree-root --path .test-root
+nox session worktree-root
+nox session worktree-root --reset
+```
+
+This writes `worktree_root` into the repo config at `.nox/session.yaml` and
+feeds the existing precedence contract used by `nox session start`.
+
+Worktree-root command behavior:
+- `--path` accepts absolute paths or paths relative to the current directory
+- no args prints the effective worktree root and source
+- `--reset` removes the repo-local override and falls back through the precedence chain
+
+Precedence still applies after configuration:
+- `nox session start --worktree-root <path>` overrides the persisted repo setting
+- if repo config has no `worktree_root`, nox falls back to global config, then default
+
 Canonical worktree path:
 - `<worktree-root>/<session_id>/worktree`
+
+Post-create navigation:
+- in human-rich mode, successful `nox session start` prints one helper line:
+- `cd (nox session path --id <session-id>)`
+- branch-targeted navigation avoids remembering generated ids:
+  `cd (nox session path --branch <branch>)`
+- plain mode does not print this helper line
+- `--open-shell` remains optional and secondary to the printed helper line
 
 Common existing-branch behavior:
 - existing branch + no active binding + no prior session state -> create path (no `--recover` required)
@@ -156,6 +242,30 @@ Doctor exit semantics:
 | one or more `fail` | `1` |
 
 ## Session Config
+
+Generate the basic bootstrap config without manual editing:
+
+```powershell
+nox session wizard
+```
+
+Wizard basic path:
+- prompts only for env/bootstrap setup fields
+- explains that the optional secrets copy command runs first inside each session worktree
+- explains that dependency install runs after the secrets copy step
+- writes `.nox/session.yaml` deterministically
+- updates the supported bootstrap surface in place for the current repo
+- does not configure worktree directory; use `nox session worktree-root` for that
+
+Example generated config:
+
+```yaml
+secrets_copy:
+  command: "copy-secrets.cmd"
+dependency_install:
+  command: "pnpm install"
+install_strategy: "if-missing"
+```
 
 Optional bootstrap config lives at `.nox/session.yaml` in the target repo:
 

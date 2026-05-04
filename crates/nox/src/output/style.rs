@@ -1,5 +1,5 @@
-use owo_colors::OwoColorize;
 use crate::output::mode;
+use owo_colors::OwoColorize;
 
 fn render(value: &str, paint: impl FnOnce(&str) -> String) -> String {
     if mode::is_human_rich() {

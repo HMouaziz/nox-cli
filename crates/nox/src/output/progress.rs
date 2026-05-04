@@ -9,10 +9,7 @@ pub fn start(scope: &str, unit: &str) {
             style::info("running...")
         );
     } else {
-        println!(
-            "scope={} unit={} status=running duration_ms=0",
-            scope, unit
-        );
+        println!("scope={} unit={} status=running duration_ms=0", scope, unit);
     }
 }
 
@@ -64,7 +61,10 @@ pub fn end_stage(stage: &str, status: &str, duration_ms: u64) {
             duration_ms
         );
     } else {
-        println!("{}", format_start_activity_plain_line(stage, status, duration_ms));
+        println!(
+            "{}",
+            format_start_activity_plain_line(stage, status, duration_ms)
+        );
     }
 }
 

@@ -23,8 +23,7 @@ fn resolve_repo_root() {
 fn resolve_repo_root_accepts_git_file() {
     let temp = tempfile::tempdir().expect("tempdir");
     let root = temp.path();
-    std::fs::write(root.join(".git"), "gitdir: /tmp/does-not-matter")
-        .expect("write .git file");
+    std::fs::write(root.join(".git"), "gitdir: /tmp/does-not-matter").expect("write .git file");
 
     let resolved = resolve_repo_root_from(root).expect("resolve repo root");
     let expected = std::fs::canonicalize(root).expect("canonicalize");
@@ -63,11 +62,17 @@ fn sandbox_paths_deterministic() {
 
     assert_eq!(
         paths.state_dir,
-        root.join(".nox").join("state").join("sessions").join(session_id)
+        root.join(".nox")
+            .join("state")
+            .join("sessions")
+            .join(session_id)
     );
     assert_eq!(
         paths.sandbox_dir,
-        root.join(".nox").join("sandboxes").join("worktrees").join(session_id)
+        root.join(".nox")
+            .join("sandboxes")
+            .join("worktrees")
+            .join(session_id)
     );
 }
 
@@ -76,18 +81,10 @@ fn sandbox_path_rejects_escape() {
     let temp = tempfile::tempdir().expect("tempdir");
     let root = temp.path();
     std::fs::create_dir(root.join(".git")).expect("create .git dir");
-    std::fs::create_dir_all(
-        root.join(".nox")
-            .join("state")
-            .join("sessions"),
-    )
-    .expect("create state root");
-    std::fs::create_dir_all(
-        root.join(".nox")
-            .join("sandboxes")
-            .join("worktrees"),
-    )
-    .expect("create sandboxes root");
+    std::fs::create_dir_all(root.join(".nox").join("state").join("sessions"))
+        .expect("create state root");
+    std::fs::create_dir_all(root.join(".nox").join("sandboxes").join("worktrees"))
+        .expect("create sandboxes root");
 
     let bad_ids = ["..", "a/..", "a\\b", "/abs", "c:drive", "../x"];
     for bad in bad_ids {
@@ -111,7 +108,8 @@ fn cleanup_removes_session_paths() {
     std::fs::create_dir_all(paths.state_dir.join("nested")).expect("state dir");
     std::fs::create_dir_all(paths.sandbox_dir.join("nested")).expect("sandbox dir");
     std::fs::create_dir_all(root.join(".nox").join("state").join("other")).expect("other state");
-    std::fs::create_dir_all(root.join(".nox").join("sandboxes").join("other")).expect("other sandbox");
+    std::fs::create_dir_all(root.join(".nox").join("sandboxes").join("other"))
+        .expect("other sandbox");
 
     cleanup_session(root, session_id).expect("cleanup");
 
@@ -126,18 +124,10 @@ fn cleanup_rejects_escape() {
     let temp = tempfile::tempdir().expect("tempdir");
     let root = temp.path();
     std::fs::create_dir(root.join(".git")).expect("create .git dir");
-    std::fs::create_dir_all(
-        root.join(".nox")
-            .join("state")
-            .join("sessions"),
-    )
-    .expect("create state root");
-    std::fs::create_dir_all(
-        root.join(".nox")
-            .join("sandboxes")
-            .join("worktrees"),
-    )
-    .expect("create sandboxes root");
+    std::fs::create_dir_all(root.join(".nox").join("state").join("sessions"))
+        .expect("create state root");
+    std::fs::create_dir_all(root.join(".nox").join("sandboxes").join("worktrees"))
+        .expect("create sandboxes root");
 
     let bad_ids = ["..", "a/..", "a\\b", "/abs", "c:drive", "../x"];
     for bad in bad_ids {

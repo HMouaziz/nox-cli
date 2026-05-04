@@ -1,32 +1,32 @@
 use std::env;
 use std::path::{Path, PathBuf};
-use std::process::Command;
-use std::time::{Instant, SystemTime, UNIX_EPOCH};
+use std::process::{Command, Output, Stdio};
+use std::time::{Duration, Instant, SystemTime, UNIX_EPOCH};
 
 use clap::{Parser, Subcommand};
 use reqwest::Client;
 use serde::{Deserialize, Serialize};
 
-mod pipeline;
-mod pipeline_template;
 mod control_plane;
 mod output;
-#[path = "session/state.rs"]
-mod session_state;
-#[path = "session/start.rs"]
-mod session_start;
-#[path = "session/bootstrap.rs"]
-mod session_bootstrap;
-#[path = "session/reconcile.rs"]
-mod session_reconcile;
+mod pipeline;
 #[cfg(test)]
 mod pipeline_init_test;
 #[cfg(test)]
 mod pipeline_reject_spec_test;
+mod pipeline_template;
+#[path = "session/bootstrap.rs"]
+mod session_bootstrap;
+#[path = "session/reconcile.rs"]
+mod session_reconcile;
+#[path = "session/start.rs"]
+mod session_start;
+#[path = "session/state.rs"]
+mod session_state;
 
 #[derive(Parser)]
 #[command(name = "nox")]
-#[command(about = "nox CLI")]
+#[command(version, about = "nox CLI")]
 struct Cli {
     /// Force plain deterministic output (no color, no rich table/progress rendering).
     #[arg(long, global = true, default_value_t = false)]
@@ -69,6 +69,24 @@ enum Commands {
 
 #[derive(Subcommand)]
 enum SessionCommands {
+    /// Run the bounded env/bootstrap setup wizard for the current repo.
+    Wizard {
+        /// Absolute repo path. If omitted, repo is inferred from current directory.
+        #[arg(long)]
+        repo: Option<String>,
+    },
+    /// Configure the repo-local worktree root used by session start.
+    WorktreeRoot {
+        /// Worktree root path to persist into .nox/session.yaml. Relative paths resolve from cwd.
+        #[arg(long)]
+        path: Option<String>,
+        /// Remove the repo-local worktree root override and return to configured defaults.
+        #[arg(long, default_value_t = false)]
+        reset: bool,
+        /// Absolute repo path. If omitted, repo is inferred from current directory.
+        #[arg(long)]
+        repo: Option<String>,
+    },
     /// Start, recover, or resume a session worktree.
     ///
     /// Bootstrap defaults:
@@ -132,6 +150,18 @@ enum SessionCommands {
         #[arg(long)]
         repo: Option<String>,
     },
+    /// Print a session worktree path for shell navigation.
+    Path {
+        /// Session id to resolve.
+        #[arg(long)]
+        id: Option<String>,
+        /// Branch name to resolve to an active session.
+        #[arg(long)]
+        branch: Option<String>,
+        /// Absolute repo path. If omitted, repo is inferred from current directory.
+        #[arg(long)]
+        repo: Option<String>,
+    },
     /// Quit a session and clean up its worktree.
     ///
     /// Handoff caveat:
@@ -166,6 +196,11 @@ struct StatusResponse {
     status: String,
     started_at: String,
     finished_at: Option<String>,
+}
+
+enum TimedCommandOutput {
+    Completed(Output),
+    TimedOut { message: String },
 }
 
 #[derive(Debug, Deserialize)]
@@ -220,6 +255,13 @@ fn daemon_url() -> String {
 
 #[tokio::main]
 async fn main() -> Result<(), Box<dyn std::error::Error>> {
+    if env::args_os().len() == 2
+        && env::args_os().nth(1).as_deref() == Some(std::ffi::OsStr::new("-v"))
+    {
+        println!("nox {}", env!("CARGO_PKG_VERSION"));
+        return Ok(());
+    }
+
     let cli = Cli::parse();
     output::mode::configure(cli.plain, cli.no_color);
     let client = Client::new();
@@ -242,13 +284,13 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
             println!("{}", data.run_id);
         }
         Commands::Status { run_id } => {
-            let resp = client
-                .get(format!("{base}/runs/{run_id}"))
-                .send()
-                .await?;
+            let resp = client.get(format!("{base}/runs/{run_id}")).send().await?;
             let data: StatusResponse = resp.json().await?;
             let finished = data.finished_at.unwrap_or_else(|| "-".to_string());
-            println!("status={} started_at={} finished_at={}", data.status, data.started_at, finished);
+            println!(
+                "status={} started_at={} finished_at={}",
+                data.status, data.started_at, finished
+            );
         }
         Commands::Logs { run_id } => {
             let resp = client
@@ -278,54 +320,154 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
             let data: StopResponse = resp.json().await?;
             println!("run_id={} status={}", data.run_id, data.status);
         }
-        Commands::Session { command } => {
-            match command {
-                SessionCommands::Start {
-                    id,
+        Commands::Session { command } => match command {
+            SessionCommands::Wizard { repo } => {
+                run_session_wizard(repo.as_deref()).map_err(std::io::Error::other)?;
+            }
+            SessionCommands::WorktreeRoot { path, reset, repo } => {
+                run_session_worktree_root(path.as_deref(), reset, repo.as_deref())
+                    .map_err(std::io::Error::other)?;
+            }
+            SessionCommands::Start {
+                id,
+                resume,
+                recover,
+                open_shell,
+                branch,
+                repo,
+                worktree_root,
+                config,
+            } => {
+                run_session_start(
+                    id.as_deref(),
                     resume,
                     recover,
                     open_shell,
-                    branch,
-                    repo,
-                    worktree_root,
-                    config,
-                } => {
-                    run_session_start(
-                        id.as_deref(),
-                        resume,
-                        recover,
-                        open_shell,
-                        branch.as_deref(),
-                        repo.as_deref(),
-                        worktree_root.as_deref(),
-                        config.as_deref(),
-                    )
-                        .map_err(std::io::Error::other)?;
-                }
-                SessionCommands::Status { id, repo } => {
-                    run_session_status(id.as_deref(), repo.as_deref()).map_err(std::io::Error::other)?;
-                }
-                SessionCommands::Quit {
-                    id,
-                    repo,
-                    delete_branch,
-                } => {
-                    run_session_quit(id.as_deref(), repo.as_deref(), delete_branch)
-                        .map_err(std::io::Error::other)?;
-                }
-                SessionCommands::Doctor { id, repo } => {
-                    let report = run_session_doctor(&id, repo.as_deref())
-                        .map_err(std::io::Error::other)?;
-                    render_doctor_report(&report);
-                    if doctor_has_failures(&report) {
-                        std::process::exit(1);
-                    }
+                    branch.as_deref(),
+                    repo.as_deref(),
+                    worktree_root.as_deref(),
+                    config.as_deref(),
+                )
+                .map_err(std::io::Error::other)?;
+            }
+            SessionCommands::Status { id, repo } => {
+                run_session_status(id.as_deref(), repo.as_deref())
+                    .map_err(std::io::Error::other)?;
+            }
+            SessionCommands::Path { id, branch, repo } => {
+                run_session_path(id.as_deref(), branch.as_deref(), repo.as_deref())
+                    .map_err(std::io::Error::other)?;
+            }
+            SessionCommands::Quit {
+                id,
+                repo,
+                delete_branch,
+            } => {
+                run_session_quit(id.as_deref(), repo.as_deref(), delete_branch)
+                    .map_err(std::io::Error::other)?;
+            }
+            SessionCommands::Doctor { id, repo } => {
+                let report =
+                    run_session_doctor(&id, repo.as_deref()).map_err(std::io::Error::other)?;
+                render_doctor_report(&report);
+                if doctor_has_failures(&report) {
+                    std::process::exit(1);
                 }
             }
-        }
+        },
     }
 
     Ok(())
+}
+
+fn run_session_wizard(repo_arg: Option<&str>) -> Result<(), String> {
+    let repo_root = resolve_repo_root(repo_arg)?;
+    let stdin = std::io::stdin();
+    let stdout = std::io::stdout();
+    let mut input = stdin.lock();
+    let mut output = stdout.lock();
+    session_bootstrap::run_env_setup_wizard(&repo_root, &mut input, &mut output)?;
+    Ok(())
+}
+
+fn run_session_worktree_root(
+    path_arg: Option<&str>,
+    reset: bool,
+    repo_arg: Option<&str>,
+) -> Result<(), String> {
+    if reset && path_arg.is_some() {
+        return Err(
+            "session worktree-root blocked: --path and --reset are mutually exclusive".to_string(),
+        );
+    }
+
+    let repo_root = resolve_repo_root(repo_arg)?;
+    let repo_config_path = repo_root.join(".nox").join("session.yaml");
+    let global_config_path = resolve_global_nox_config_path()?;
+    match (path_arg, reset) {
+        (Some(path_arg), false) => {
+            let worktree_root = resolve_user_path(path_arg)?;
+            session_start::write_repo_config_worktree_root(&repo_config_path, &worktree_root)?;
+            println!(
+                "{}={} {}={} {}={}",
+                output::style::key("configured_worktree_root"),
+                output::style::path(&worktree_root.display().to_string()),
+                output::style::key("scope"),
+                "repo_config",
+                output::style::key("config_path"),
+                output::style::path(&repo_config_path.display().to_string())
+            );
+        }
+        (None, true) => {
+            let removed = session_start::reset_repo_config_worktree_root(&repo_config_path)?;
+            let resolved = session_start::resolve_worktree_root(
+                &repo_root,
+                None,
+                &repo_config_path,
+                &global_config_path,
+            )?;
+            println!(
+                "{}={} {}={} {}={} {}={}",
+                output::style::key("reset_worktree_root"),
+                removed,
+                output::style::key("worktree_root"),
+                output::style::path(&resolved.root_path.display().to_string()),
+                output::style::key("worktree_root_source"),
+                resolved.source.as_str(),
+                output::style::key("config_path"),
+                output::style::path(&repo_config_path.display().to_string())
+            );
+        }
+        (None, false) => {
+            let resolved = session_start::resolve_worktree_root(
+                &repo_root,
+                None,
+                &repo_config_path,
+                &global_config_path,
+            )?;
+            println!(
+                "{}={} {}={} {}={}",
+                output::style::key("worktree_root"),
+                output::style::path(&resolved.root_path.display().to_string()),
+                output::style::key("worktree_root_source"),
+                resolved.source.as_str(),
+                output::style::key("config_path"),
+                output::style::path(&repo_config_path.display().to_string())
+            );
+        }
+        (Some(_), true) => unreachable!("mutually exclusive path/reset checked above"),
+    }
+    Ok(())
+}
+
+fn resolve_user_path(path_arg: &str) -> Result<PathBuf, String> {
+    let path = PathBuf::from(path_arg);
+    if path.is_absolute() {
+        return Ok(path);
+    }
+    let cwd =
+        env::current_dir().map_err(|err| format!("failed to resolve current directory: {err}"))?;
+    Ok(cwd.join(path))
 }
 
 fn run_session_start(
@@ -381,7 +523,8 @@ fn run_session_start(
         let session_root = repo_root.join(".nox").join("sessions").join(&session_id);
         let branch = session_start::resolve_branch_name(&repo_root, &session_id, branch_arg)?;
 
-        if resume && session_start::should_apply_resume_reconcile(&repo_root, &session_id, &branch)? {
+        if resume && session_start::should_apply_resume_reconcile(&repo_root, &session_id, &branch)?
+        {
             session_reconcile::apply_resume_reconcile(&repo_root, &session_id, &branch)?;
         }
 
@@ -430,14 +573,23 @@ fn run_session_start(
             resolver.start_decision.clone(),
         )?;
 
-        std::fs::create_dir_all(&resolver.session_root).map_err(|err| {
-            format!(
-                "failed to create session root '{}': {err}",
-                resolver.session_root.display()
-            )
-        })?;
+        if !matches!(
+            worktree_plan,
+            session_start::WorktreePlan::ReuseExistingWorktree
+        ) {
+            session_start::preflight_start_before_worktree_mutation(
+                &resolver.repo_root,
+                &worktree_path,
+                &resolver.session_id,
+            )?;
 
-        if !matches!(worktree_plan, session_start::WorktreePlan::ReuseExistingWorktree) {
+            std::fs::create_dir_all(&resolver.session_root).map_err(|err| {
+                format!(
+                    "failed to create session root '{}': {err}",
+                    resolver.session_root.display()
+                )
+            })?;
+
             let mut add_cmd = Command::new("git");
             add_cmd
                 .arg("-C")
@@ -445,7 +597,9 @@ fn run_session_start(
                 .arg("worktree")
                 .arg("add");
             match worktree_plan {
-                session_start::WorktreePlan::Add(session_start::WorktreeAddMode::UseExistingBranch) => {
+                session_start::WorktreePlan::Add(
+                    session_start::WorktreeAddMode::UseExistingBranch,
+                ) => {
                     add_cmd.arg(&worktree_path).arg(&resolver.branch);
                 }
                 session_start::WorktreePlan::Add(session_start::WorktreeAddMode::CreateBranch) => {
@@ -459,12 +613,21 @@ fn run_session_start(
                 .map_err(|err| format!("failed to run git worktree add: {err}"))?;
 
             if !add_output.status.success() {
-                let stderr = String::from_utf8_lossy(&add_output.stderr).trim().to_string();
+                let stderr = String::from_utf8_lossy(&add_output.stderr)
+                    .trim()
+                    .to_string();
                 return Err(format!(
                     "session start failed: git worktree add returned {}. {}. Remediation: ensure branch/worktree is not active elsewhere and retry.",
                     add_output.status, stderr
                 ));
             }
+        } else {
+            std::fs::create_dir_all(&resolver.session_root).map_err(|err| {
+                format!(
+                    "failed to create session root '{}': {err}",
+                    resolver.session_root.display()
+                )
+            })?;
         }
 
         Ok(WorktreeState {
@@ -614,8 +777,14 @@ fn run_session_start(
         &bootstrap_plan_state.env_marker_path,
         &session_state::EnvStateMarker {
             manager: bootstrap_plan_state.current_env_marker.manager.clone(),
-            lockfile_hash: bootstrap_plan_state.current_env_marker.lockfile_hash.clone(),
-            toolchain_fingerprint: bootstrap_plan_state.current_env_marker.toolchain_fingerprint.clone(),
+            lockfile_hash: bootstrap_plan_state
+                .current_env_marker
+                .lockfile_hash
+                .clone(),
+            toolchain_fingerprint: bootstrap_plan_state
+                .current_env_marker
+                .toolchain_fingerprint
+                .clone(),
         },
     )?;
 
@@ -671,6 +840,16 @@ fn run_session_start(
         bootstrap_result.steps.len()
     );
 
+    if output::mode::is_human_rich() {
+        println!(
+            "{}",
+            session_start::navigation_helper_line_for_session(
+                &resolver.session_id,
+                &resolver.branch
+            )
+        );
+    }
+
     match session_start::launch_shell_if_enabled(
         open_shell,
         output::mode::is_human_rich(),
@@ -684,7 +863,8 @@ fn run_session_start(
                 session_start::shell_launch_fallback_line(&worktree.worktree_path)
             );
         }
-        session_start::ShellLaunchOutcome::Skipped | session_start::ShellLaunchOutcome::Launched => {}
+        session_start::ShellLaunchOutcome::Skipped
+        | session_start::ShellLaunchOutcome::Launched => {}
     }
     Ok(())
 }
@@ -747,8 +927,12 @@ fn run_session_status(session_id_arg: Option<&str>, repo_arg: Option<&str>) -> R
                 output::style::key("repo"),
                 output::style::path(&repo_root.display().to_string())
             );
-            let rendered = std::fs::read_to_string(&state_path)
-                .map_err(|err| format!("failed to read state file '{}': {err}", state_path.display()))?;
+            let rendered = std::fs::read_to_string(&state_path).map_err(|err| {
+                format!(
+                    "failed to read state file '{}': {err}",
+                    state_path.display()
+                )
+            })?;
             println!("{rendered}");
             Ok(())
         }
@@ -873,13 +1057,138 @@ fn run_session_status_list(repo_root: &Path) -> Result<(), String> {
         return Ok(());
     }
     if output::mode::is_human_rich() {
-        print!("{}", output::table::render_session_status_table(&table_rows));
+        print!(
+            "{}",
+            output::table::render_session_status_table(&table_rows)
+        );
     } else {
         for line in lines {
             println!("{line}");
         }
     }
     Ok(())
+}
+
+#[derive(Debug, Clone)]
+struct SessionPathCandidate {
+    session_id: String,
+    branch: String,
+    worktree_path: String,
+    state: String,
+}
+
+fn run_session_path(
+    session_id_arg: Option<&str>,
+    branch_arg: Option<&str>,
+    repo_arg: Option<&str>,
+) -> Result<(), String> {
+    if session_id_arg.is_some() && branch_arg.is_some() {
+        return Err("session path blocked: use only one of --id or --branch".to_string());
+    }
+
+    let repo_root = resolve_repo_root(repo_arg)?;
+    let candidates = collect_session_path_candidates(&repo_root)?;
+    let matches = match (session_id_arg, branch_arg) {
+        (Some(session_id), None) => {
+            validate_session_id(session_id)?;
+            candidates
+                .into_iter()
+                .filter(|candidate| candidate.session_id == session_id)
+                .collect::<Vec<_>>()
+        }
+        (None, Some(branch)) => candidates
+            .into_iter()
+            .filter(|candidate| candidate.state == "active" && candidate.branch == branch)
+            .collect::<Vec<_>>(),
+        (None, None) => candidates
+            .into_iter()
+            .filter(|candidate| candidate.state == "active")
+            .collect::<Vec<_>>(),
+        (Some(_), Some(_)) => unreachable!("exclusive args checked above"),
+    };
+
+    match matches.len() {
+        0 => {
+            if let Some(branch) = branch_arg {
+                Err(format!(
+                    "session path blocked: no active session found for branch '{branch}'. Remediation: run `nox session status` or start a session for that branch."
+                ))
+            } else if let Some(session_id) = session_id_arg {
+                Err(format!(
+                    "session path blocked: no session found for id '{session_id}'. Remediation: run `nox session status`."
+                ))
+            } else {
+                Err(
+                    "session path blocked: no active session candidates found. Remediation: run `nox session status` or pass --id/--branch."
+                        .to_string(),
+                )
+            }
+        }
+        1 => {
+            let candidate = matches.first().expect("single candidate");
+            if candidate.state != "active" {
+                return Err(format!(
+                    "session path blocked: session '{}' is '{}', not active. Remediation: run `nox session status` or choose an active session.",
+                    candidate.session_id, candidate.state
+                ));
+            }
+            println!("{}", candidate.worktree_path);
+            Ok(())
+        }
+        _ => Err(format!(
+            "session path blocked: ambiguous active session candidates ({}): {}. Remediation: rerun with --id <session_id> or --branch <branch>.",
+            matches.len(),
+            render_session_path_candidates(&matches)
+        )),
+    }
+}
+
+fn collect_session_path_candidates(repo_root: &Path) -> Result<Vec<SessionPathCandidate>, String> {
+    let sessions_root = repo_root.join(".nox").join("sessions");
+    if !sessions_root.exists() {
+        return Ok(Vec::new());
+    }
+    let entries = std::fs::read_dir(&sessions_root)
+        .map_err(|err| format!("unable to evaluate sessions: {err}"))?;
+    let mut candidates = Vec::new();
+
+    for entry in entries {
+        let entry = entry.map_err(|err| format!("unable to evaluate sessions: {err}"))?;
+        if !entry
+            .file_type()
+            .map_err(|err| format!("unable to evaluate sessions: {err}"))?
+            .is_dir()
+        {
+            continue;
+        }
+        let state_path = entry.path().join("state.json");
+        if !state_path.exists() {
+            continue;
+        }
+        let state = session_state::read_state(&state_path)?;
+        candidates.push(SessionPathCandidate {
+            session_id: state.session_id,
+            branch: state.branch,
+            worktree_path: state.worktree_path,
+            state: state.state,
+        });
+    }
+
+    candidates.sort_by(|left, right| left.session_id.cmp(&right.session_id));
+    Ok(candidates)
+}
+
+fn render_session_path_candidates(candidates: &[SessionPathCandidate]) -> String {
+    candidates
+        .iter()
+        .map(|candidate| {
+            format!(
+                "{}:{}:{}",
+                candidate.session_id, candidate.branch, candidate.worktree_path
+            )
+        })
+        .collect::<Vec<_>>()
+        .join(",")
 }
 
 fn run_session_doctor(session_id: &str, repo_arg: Option<&str>) -> Result<DoctorReport, String> {
@@ -905,8 +1214,9 @@ fn run_session_doctor(session_id: &str, repo_arg: Option<&str>) -> Result<Doctor
             session_id
         ))
     } else {
-        session_state::read_state(&state_path)
-            .map_err(|err| format!("{err}. Remediation: restore valid state.json and rerun doctor."))
+        session_state::read_state(&state_path).map_err(|err| {
+            format!("{err}. Remediation: restore valid state.json and rerun doctor.")
+        })
     };
 
     let checks = vec![
@@ -1295,15 +1605,23 @@ fn doctor_check_status_key(status: DoctorCheckStatus) -> &'static str {
     }
 }
 
-fn has_other_active_binding(repo_root: &Path, session_id: &str, branch: &str) -> Result<bool, String> {
+fn has_other_active_binding(
+    repo_root: &Path,
+    session_id: &str,
+    branch: &str,
+) -> Result<bool, String> {
     let sessions_root = repo_root.join(".nox").join("sessions");
     if !sessions_root.exists() {
         return Ok(false);
     }
-    for entry in std::fs::read_dir(&sessions_root)
-        .map_err(|err| format!("unable to read sessions directory '{}': {err}", sessions_root.display()))?
-    {
-        let entry = entry.map_err(|err| format!("unable to read sessions directory entry: {err}"))?;
+    for entry in std::fs::read_dir(&sessions_root).map_err(|err| {
+        format!(
+            "unable to read sessions directory '{}': {err}",
+            sessions_root.display()
+        )
+    })? {
+        let entry =
+            entry.map_err(|err| format!("unable to read sessions directory entry: {err}"))?;
         if !entry
             .file_type()
             .map_err(|err| format!("unable to read session entry type: {err}"))?
@@ -1330,7 +1648,10 @@ fn has_other_active_binding(repo_root: &Path, session_id: &str, branch: &str) ->
     Ok(false)
 }
 
-fn resolve_git_worktree_binding(repo_root: &Path, worktree_path: &Path) -> Result<Option<String>, String> {
+fn resolve_git_worktree_binding(
+    repo_root: &Path,
+    worktree_path: &Path,
+) -> Result<Option<String>, String> {
     let output = Command::new("git")
         .arg("-C")
         .arg(repo_root)
@@ -1469,37 +1790,151 @@ fn run_session_quit(
 
     let mut removed_worktree = false;
     if worktree_path.exists() {
-        let output = Command::new("git")
+        let mut remove_cmd = Command::new("git");
+        remove_cmd
             .arg("-C")
             .arg(&repo_root)
             .arg("worktree")
             .arg("remove")
             .arg("--force")
-            .arg(&worktree_path)
-            .output()
-            .map_err(|err| format!("failed to run git worktree remove: {err}"))?;
-        if !output.status.success() {
-            let stderr = String::from_utf8_lossy(&output.stderr).trim().to_string();
-            write_quit_state(
-                &state_path,
-                &session_id,
-                &branch,
-                &worktree_path,
-                "failed",
-                &format!(
-                    "session quit failed during cleanup: git worktree remove returned {}. {}",
-                    output.status, stderr
-                ),
-            )?;
-            return Err(format!(
-                "session quit failed: git worktree remove returned {}. {}. Remediation: close processes/editors holding files under '{}' and rerun `nox session quit --id {}`.",
-                output.status,
-                stderr,
-                worktree_path.display(),
-                session_id
-            ));
+            .arg(&worktree_path);
+        let remove_result =
+            run_command_with_timeout(remove_cmd, git_cleanup_timeout(), "git worktree remove")?;
+
+        match remove_result {
+            TimedCommandOutput::Completed(output) if !output.status.success() => {
+                let stderr = String::from_utf8_lossy(&output.stderr).trim().to_string();
+                if should_try_filesystem_cleanup_after_git_remove_failure(
+                    &stderr,
+                    &worktree_path,
+                    &session_id,
+                ) && worktree_path.exists()
+                {
+                    if let Err(err) = std::fs::remove_dir_all(&worktree_path) {
+                        write_quit_state(
+                            &state_path,
+                            &session_id,
+                            &branch,
+                            &worktree_path,
+                            "failed",
+                            &format!(
+                                "session quit failed during cleanup: git worktree remove returned {} and fallback removal failed for '{}': {}. {}",
+                                output.status,
+                                worktree_path.display(),
+                                err,
+                                stderr
+                            ),
+                        )?;
+                        return Err(format!(
+                            "session quit failed: git worktree remove returned {}. fallback removal failed for '{}': {err}. {}. Remediation: close processes/editors holding files under '{}' and rerun `nox session quit --id {}`.",
+                            output.status,
+                            worktree_path.display(),
+                            stderr,
+                            worktree_path.display(),
+                            session_id
+                        ));
+                    }
+                    if let Err(err) = prune_git_worktrees(&repo_root) {
+                        write_quit_state(
+                            &state_path,
+                            &session_id,
+                            &branch,
+                            &worktree_path,
+                            "failed",
+                            &format!(
+                                "session quit failed during cleanup: fallback removed '{}', but git worktree prune failed: {}",
+                                worktree_path.display(),
+                                err
+                            ),
+                        )?;
+                        return Err(format!(
+                            "session quit failed: fallback removed '{}', but git worktree prune failed: {err}. Remediation: run `git -C '{}' worktree prune` before starting new sessions.",
+                            worktree_path.display(),
+                            repo_root.display()
+                        ));
+                    }
+                    removed_worktree = true;
+                } else {
+                    write_quit_state(
+                        &state_path,
+                        &session_id,
+                        &branch,
+                        &worktree_path,
+                        "failed",
+                        &format!(
+                            "session quit failed during cleanup: git worktree remove returned {}. {}",
+                            output.status, stderr
+                        ),
+                    )?;
+                    return Err(format!(
+                        "session quit failed: git worktree remove returned {}. {}. Remediation: close processes/editors holding files under '{}' and rerun `nox session quit --id {}`.",
+                        output.status,
+                        stderr,
+                        worktree_path.display(),
+                        session_id
+                    ));
+                }
+            }
+            TimedCommandOutput::Completed(_) => {
+                removed_worktree = true;
+            }
+            TimedCommandOutput::TimedOut { message } => {
+                if !is_canonical_session_worktree_path(&worktree_path, &session_id) {
+                    write_quit_state(
+                        &state_path,
+                        &session_id,
+                        &branch,
+                        &worktree_path,
+                        "failed",
+                        &format!("session quit failed during cleanup: {message}"),
+                    )?;
+                    return Err(format!(
+                        "session quit failed: {message}. Remediation: close processes/editors holding files under '{}' and rerun `nox session quit --id {}`.",
+                        worktree_path.display(),
+                        session_id
+                    ));
+                }
+                if let Err(err) = std::fs::remove_dir_all(&worktree_path) {
+                    write_quit_state(
+                        &state_path,
+                        &session_id,
+                        &branch,
+                        &worktree_path,
+                        "failed",
+                        &format!(
+                            "session quit failed during cleanup: {message}; fallback removal failed for '{}': {}",
+                            worktree_path.display(), err
+                        ),
+                    )?;
+                    return Err(format!(
+                        "session quit failed: {message}; fallback removal failed for '{}': {err}. Remediation: close processes/editors holding files under '{}' and rerun `nox session quit --id {}`.",
+                        worktree_path.display(),
+                        worktree_path.display(),
+                        session_id
+                    ));
+                }
+                if let Err(err) = prune_git_worktrees(&repo_root) {
+                    write_quit_state(
+                        &state_path,
+                        &session_id,
+                        &branch,
+                        &worktree_path,
+                        "failed",
+                        &format!(
+                            "session quit failed during cleanup: fallback removed '{}', but git worktree prune failed: {}",
+                            worktree_path.display(),
+                            err
+                        ),
+                    )?;
+                    return Err(format!(
+                        "session quit failed: fallback removed '{}', but git worktree prune failed: {err}. Remediation: run `git -C '{}' worktree prune` before starting new sessions.",
+                        worktree_path.display(),
+                        repo_root.display()
+                    ));
+                }
+                removed_worktree = true;
+            }
         }
-        removed_worktree = true;
     }
     if worktree_path.exists() {
         if let Err(err) = std::fs::remove_dir_all(&worktree_path) {
@@ -1527,19 +1962,50 @@ fn run_session_quit(
 
     let mut deleted_branch = false;
     if delete_branch && branch_exists(&repo_root, &branch)? {
-        let output = Command::new("git")
+        let mut branch_cmd = Command::new("git");
+        branch_cmd
             .arg("-C")
             .arg(&repo_root)
             .arg("branch")
             .arg("-D")
-            .arg(&branch)
-            .output()
-            .map_err(|err| format!("failed to run git branch -D: {err}"))?;
+            .arg(&branch);
+        let output = match run_command_with_timeout(
+            branch_cmd,
+            git_cleanup_timeout(),
+            "git branch -D",
+        )? {
+            TimedCommandOutput::Completed(output) => output,
+            TimedCommandOutput::TimedOut { message } => {
+                write_quit_state(
+                    &state_path,
+                    &session_id,
+                    &branch,
+                    &worktree_path,
+                    "failed",
+                    &format!("session quit failed during cleanup: {message}"),
+                )?;
+                return Err(format!(
+                    "session quit failed: {message}. Remediation: switch off branch '{}' in the repository and rerun `nox session quit --id {}`.",
+                    branch, session_id
+                ));
+            }
+        };
         if !output.status.success() {
             let stderr = String::from_utf8_lossy(&output.stderr).trim().to_string();
+            write_quit_state(
+                &state_path,
+                &session_id,
+                &branch,
+                &worktree_path,
+                "failed",
+                &format!(
+                    "session quit failed during cleanup: git branch -D returned {}. {}",
+                    output.status, stderr
+                ),
+            )?;
             return Err(format!(
-                "session quit failed: git branch -D returned {}. {}",
-                output.status, stderr
+                "session quit failed: git branch -D returned {}. {}. Remediation: switch off branch '{}' in the repository and rerun `nox session quit --id {}`.",
+                output.status, stderr, branch, session_id
             ));
         }
         deleted_branch = true;
@@ -1592,7 +2058,15 @@ fn write_quit_state(
         config_path: None,
         bootstrap_steps: Vec::new(),
     };
-    session_state::write_state(state_path, &quit_state)
+    session_state::write_state(state_path, &quit_state).map_err(|err| {
+        format!(
+            "session quit failed: unable to persist cleanup state for session '{}': {}. Remediation: fix permissions for '{}' and rerun `nox session quit --id {}`.",
+            session_id,
+            err,
+            state_path.display(),
+            session_id
+        )
+    })
 }
 
 fn validate_session_id(session_id: &str) -> Result<(), String> {
@@ -1621,7 +2095,9 @@ fn resolve_repo_root_with_source(repo_arg: Option<&str>) -> Result<(PathBuf, boo
             }
             parsed
         }
-        None => env::current_dir().map_err(|err| format!("failed to resolve current dir: {err}"))?,
+        None => {
+            env::current_dir().map_err(|err| format!("failed to resolve current dir: {err}"))?
+        }
     };
 
     let output = Command::new("git")
@@ -1640,7 +2116,9 @@ fn resolve_repo_root_with_source(repo_arg: Option<&str>) -> Result<(PathBuf, boo
     if !output.status.success() {
         let stderr = String::from_utf8_lossy(&output.stderr).trim().to_string();
         if stderr.contains("not a git repository") {
-            return Err("not inside a git repository; provide --repo or run inside repo".to_string());
+            return Err(
+                "not inside a git repository; provide --repo or run inside repo".to_string(),
+            );
         }
         if repo_arg.is_some() {
             return Err(format!(
@@ -1690,7 +2168,10 @@ fn generate_session_id(repo_root: &Path) -> Result<String, String> {
             }
         }
     }
-    Err("failed to generate unique session id after 5 attempts; provide --id explicitly and retry".to_string())
+    Err(
+        "failed to generate unique session id after 5 attempts; provide --id explicitly and retry"
+            .to_string(),
+    )
 }
 
 fn build_session_id_candidate(attempt: u8) -> Result<String, String> {
@@ -1746,7 +2227,10 @@ fn resolve_global_nox_config_path() -> Result<PathBuf, String> {
             "failed to resolve home directory for global config (~/.config/nox/config.toml)"
                 .to_string()
         })?;
-    Ok(PathBuf::from(home).join(".config").join("nox").join("config.toml"))
+    Ok(PathBuf::from(home)
+        .join(".config")
+        .join("nox")
+        .join("config.toml"))
 }
 
 fn validate_worktree_path(worktree_root: &Path, worktree_path: &Path) -> Result<(), String> {
@@ -1767,7 +2251,99 @@ fn branch_exists(repo_root: &Path, branch: &str) -> Result<bool, String> {
         return Err(format!("git branch --list failed: {stderr}"));
     }
     let listing = String::from_utf8_lossy(&output.stdout);
-    Ok(listing.lines().any(|line| line.trim_end().ends_with(branch)))
+    Ok(listing
+        .lines()
+        .any(|line| line.trim_end().ends_with(branch)))
+}
+
+fn git_cleanup_timeout() -> Duration {
+    Duration::from_secs(15)
+}
+
+fn run_command_with_timeout(
+    mut command: Command,
+    timeout: Duration,
+    label: &str,
+) -> Result<TimedCommandOutput, String> {
+    let mut child = command
+        .stdout(Stdio::piped())
+        .stderr(Stdio::piped())
+        .spawn()
+        .map_err(|err| format!("failed to run {label}: {err}"))?;
+    let started = Instant::now();
+
+    loop {
+        if child
+            .try_wait()
+            .map_err(|err| format!("failed while waiting for {label}: {err}"))?
+            .is_some()
+        {
+            let output = child
+                .wait_with_output()
+                .map_err(|err| format!("failed to collect {label} output: {err}"))?;
+            return Ok(TimedCommandOutput::Completed(output));
+        }
+
+        if started.elapsed() >= timeout {
+            let _ = child.kill();
+            let _ = child.wait();
+            return Ok(TimedCommandOutput::TimedOut {
+                message: format!("{label} timed out after {} seconds", timeout.as_secs()),
+            });
+        }
+
+        std::thread::sleep(Duration::from_millis(50));
+    }
+}
+
+fn should_try_filesystem_cleanup_after_git_remove_failure(
+    stderr: &str,
+    worktree_path: &Path,
+    session_id: &str,
+) -> bool {
+    if !is_canonical_session_worktree_path(worktree_path, session_id) {
+        return false;
+    }
+    let lower = stderr.to_ascii_lowercase();
+    lower.contains("directory not empty")
+        || lower.contains("failed to delete")
+        || lower.contains("not a working tree")
+}
+
+fn is_canonical_session_worktree_path(worktree_path: &Path, session_id: &str) -> bool {
+    let Some(file_name) = worktree_path.file_name().and_then(|name| name.to_str()) else {
+        return false;
+    };
+    if file_name != "worktree" {
+        return false;
+    }
+    worktree_path
+        .parent()
+        .and_then(|parent| parent.file_name())
+        .and_then(|name| name.to_str())
+        == Some(session_id)
+}
+
+fn prune_git_worktrees(repo_root: &Path) -> Result<(), String> {
+    let mut prune_cmd = Command::new("git");
+    prune_cmd
+        .arg("-C")
+        .arg(repo_root)
+        .arg("worktree")
+        .arg("prune");
+    let output =
+        match run_command_with_timeout(prune_cmd, git_cleanup_timeout(), "git worktree prune")? {
+            TimedCommandOutput::Completed(output) => output,
+            TimedCommandOutput::TimedOut { message } => return Err(message),
+        };
+    if output.status.success() {
+        return Ok(());
+    }
+    let stderr = String::from_utf8_lossy(&output.stderr).trim().to_string();
+    Err(format!(
+        "git worktree prune returned {}. {}",
+        output.status, stderr
+    ))
 }
 
 fn resolve_config_path(repo_root: &Path, config_arg: Option<&str>) -> Result<PathBuf, String> {
@@ -1857,11 +2433,7 @@ fn parse_json_string_field(doc: &str, key: &str) -> Option<String> {
 }
 
 fn rewrite_state_to_failed(state_doc: &str, reason: &str) -> String {
-    let updated_state = replace_first(
-        state_doc,
-        "\"state\": \"active\"",
-        "\"state\": \"failed\"",
-    );
+    let updated_state = replace_first(state_doc, "\"state\": \"active\"", "\"state\": \"failed\"");
     replace_first(
         &updated_state,
         "\"message\": \"session ready for manual work\"",

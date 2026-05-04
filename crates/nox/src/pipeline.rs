@@ -1,8 +1,8 @@
+use crate::output::progress;
+use crate::output::style;
 use reqwest::Client;
 use serde::{Deserialize, Serialize};
 use std::path::Path;
-use crate::output::style;
-use crate::output::progress;
 use std::time::Instant;
 
 #[derive(Debug, clap::Subcommand)]
@@ -108,7 +108,10 @@ pub async fn execute(
                 finished
             );
 
-            let logs_resp = client.get(format!("{base}/runs/{run_id}/logs")).send().await?;
+            let logs_resp = client
+                .get(format!("{base}/runs/{run_id}/logs"))
+                .send()
+                .await?;
             if logs_resp.status().is_success() {
                 let logs: LogsResponse = logs_resp.json().await?;
                 for (name, contents) in logs.logs {
@@ -120,7 +123,11 @@ pub async fn execute(
                     );
                 }
             } else {
-                println!("{}={}", style::key("module_output"), style::warn("unavailable"));
+                println!(
+                    "{}={}",
+                    style::key("module_output"),
+                    style::warn("unavailable")
+                );
             }
         }
     }
@@ -128,7 +135,10 @@ pub async fn execute(
     Ok(())
 }
 
-fn validate_run_args(config: &str, spec: &Option<String>) -> Result<(), Box<dyn std::error::Error>> {
+fn validate_run_args(
+    config: &str,
+    spec: &Option<String>,
+) -> Result<(), Box<dyn std::error::Error>> {
     if spec.as_deref().unwrap_or_default().is_empty() {
         return Ok(());
     }

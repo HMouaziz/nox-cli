@@ -7,7 +7,10 @@ pub enum ControlPlaneError {
     InvalidSessionId,
     PathEscape,
     SessionAlreadyExists,
-    IoError { source: std::io::Error, path: PathBuf },
+    IoError {
+        source: std::io::Error,
+        path: PathBuf,
+    },
 }
 
 impl fmt::Display for ControlPlaneError {
@@ -81,18 +84,21 @@ pub struct SessionPaths {
     pub sandbox_dir: PathBuf,
 }
 
-pub fn derive_session_paths(repo_root: &Path, session_id: &str) -> Result<SessionPaths, ControlPlaneError> {
+pub fn derive_session_paths(
+    repo_root: &Path,
+    session_id: &str,
+) -> Result<SessionPaths, ControlPlaneError> {
     validate_session_id(session_id)?;
     let nox_root = repo_root.join(".nox");
-    let state_dir = nox_root
-        .join("state")
-        .join("sessions")
-        .join(session_id);
+    let state_dir = nox_root.join("state").join("sessions").join(session_id);
     let sandbox_dir = nox_root
         .join("sandboxes")
         .join("worktrees")
         .join(session_id);
-    Ok(SessionPaths { state_dir, sandbox_dir })
+    Ok(SessionPaths {
+        state_dir,
+        sandbox_dir,
+    })
 }
 
 fn validate_session_id(session_id: &str) -> Result<(), ControlPlaneError> {
@@ -109,8 +115,12 @@ fn validate_session_id(session_id: &str) -> Result<(), ControlPlaneError> {
     Ok(())
 }
 
-pub fn validate_session_paths(repo_root: &Path, session_id: &str) -> Result<SessionPaths, ControlPlaneError> {
-    let repo_root_canon = std::fs::canonicalize(repo_root).map_err(|err| io_error(err, repo_root.to_path_buf()))?;
+pub fn validate_session_paths(
+    repo_root: &Path,
+    session_id: &str,
+) -> Result<SessionPaths, ControlPlaneError> {
+    let repo_root_canon =
+        std::fs::canonicalize(repo_root).map_err(|err| io_error(err, repo_root.to_path_buf()))?;
     let paths = derive_session_paths(repo_root, session_id)?;
 
     let state_parent = paths
@@ -122,8 +132,10 @@ pub fn validate_session_paths(repo_root: &Path, session_id: &str) -> Result<Sess
         .parent()
         .ok_or(ControlPlaneError::PathEscape)?;
 
-    let state_parent_canon = std::fs::canonicalize(state_parent).map_err(|err| io_error(err, state_parent.to_path_buf()))?;
-    let sandbox_parent_canon = std::fs::canonicalize(sandbox_parent).map_err(|err| io_error(err, sandbox_parent.to_path_buf()))?;
+    let state_parent_canon = std::fs::canonicalize(state_parent)
+        .map_err(|err| io_error(err, state_parent.to_path_buf()))?;
+    let sandbox_parent_canon = std::fs::canonicalize(sandbox_parent)
+        .map_err(|err| io_error(err, sandbox_parent.to_path_buf()))?;
 
     if !state_parent_canon.starts_with(&repo_root_canon) {
         return Err(ControlPlaneError::PathEscape);
@@ -139,10 +151,12 @@ pub fn cleanup_session(repo_root: &Path, session_id: &str) -> Result<(), Control
     let paths = validate_session_paths(repo_root, session_id)?;
 
     if paths.state_dir.exists() {
-        std::fs::remove_dir_all(&paths.state_dir).map_err(|err| io_error(err, paths.state_dir.clone()))?;
+        std::fs::remove_dir_all(&paths.state_dir)
+            .map_err(|err| io_error(err, paths.state_dir.clone()))?;
     }
     if paths.sandbox_dir.exists() {
-        std::fs::remove_dir_all(&paths.sandbox_dir).map_err(|err| io_error(err, paths.sandbox_dir.clone()))?;
+        std::fs::remove_dir_all(&paths.sandbox_dir)
+            .map_err(|err| io_error(err, paths.sandbox_dir.clone()))?;
     }
 
     Ok(())

@@ -114,8 +114,14 @@ fn plain_mode_progress_lines_are_contract_shaped_and_spinner_free() {
     );
 
     for frame in ['⠋', '⠙', '⠹', '⠸', '⠼', '⠴', '⠦', '⠧', '⠇', '⠏'] {
-        assert!(!stdout.contains(frame), "stdout contained spinner frame {frame}");
-        assert!(!stderr.contains(frame), "stderr contained spinner frame {frame}");
+        assert!(
+            !stdout.contains(frame),
+            "stdout contained spinner frame {frame}"
+        );
+        assert!(
+            !stderr.contains(frame),
+            "stderr contained spinner frame {frame}"
+        );
     }
 
     let progress_lines: Vec<&str> = stdout
@@ -132,7 +138,10 @@ fn plain_mode_progress_lines_are_contract_shaped_and_spinner_free() {
     for line in progress_lines {
         let fields: Vec<&str> = line.split(' ').collect();
         assert_eq!(fields.len(), 4, "unexpected progress shape: {line}");
-        assert!(fields[0].starts_with("scope=bootstrap"), "bad scope: {line}");
+        assert!(
+            fields[0].starts_with("scope=bootstrap"),
+            "bad scope: {line}"
+        );
         assert!(fields[1].starts_with("unit="), "missing unit: {line}");
         assert!(
             fields[2].starts_with("status="),
@@ -270,8 +279,7 @@ fn plain_mode_first_stage_signal_is_emitted_quickly_on_heavy_start() {
         "first stage signal latency too high: {first_latency_ms}ms"
     );
     assert_eq!(
-        first_line,
-        "stage=resolver status=running duration_ms=0",
+        first_line, "stage=resolver status=running duration_ms=0",
         "unexpected first activity line"
     );
 

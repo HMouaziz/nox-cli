@@ -2,10 +2,11 @@
 mod session_bootstrap;
 
 use session_bootstrap::{
-    detect_package_manager, execute_bootstrap_steps_with_timeout, BootstrapPlan, InstallStrategy,
+    detect_package_manager, execute_bootstrap_steps_with_timeout, load_bootstrap_plan,
+    run_env_setup_wizard, BootstrapPlan, InstallStrategy,
 };
 use std::path::Path;
-use std::process::Command;
+use std::process::{Command, Stdio};
 use std::time::Duration;
 
 fn command_fail() -> String {
@@ -86,10 +87,7 @@ fn enforces_step_order_secrets_before_dependency() {
     let order = read_trimmed_lines(&worktree.join("order.txt"));
     assert_eq!(
         order,
-        vec![
-            "secrets_copy".to_string(),
-            "dependency_install".to_string()
-        ]
+        vec!["secrets_copy".to_string(), "dependency_install".to_string()]
     );
 }
 
@@ -188,6 +186,30 @@ where
         .expect("run nox")
 }
 
+fn run_nox_with_stdin<I, S>(cwd: &Path, args: I, stdin_text: &str) -> std::process::Output
+where
+    I: IntoIterator<Item = S>,
+    S: AsRef<std::ffi::OsStr>,
+{
+    let mut child = Command::new(env!("CARGO_BIN_EXE_nox"))
+        .current_dir(cwd)
+        .args(args)
+        .stdin(Stdio::piped())
+        .stdout(Stdio::piped())
+        .stderr(Stdio::piped())
+        .spawn()
+        .expect("spawn nox");
+    {
+        use std::io::Write;
+
+        let mut stdin = child.stdin.take().expect("child stdin");
+        stdin
+            .write_all(stdin_text.as_bytes())
+            .expect("write child stdin");
+    }
+    child.wait_with_output().expect("wait nox")
+}
+
 fn init_git_repo(path: &Path) {
     let run = |args: &[&str]| {
         let output = Command::new("git")
@@ -236,6 +258,103 @@ fn materialize_fixture(repo_root: &Path, fixture_name: &str) {
         .replace("__FAIL_CMD__", &command_fail());
     std::fs::write(repo_root.join(".nox").join("session.yaml"), rendered)
         .expect("write rendered fixture");
+}
+
+#[test]
+fn wizard_happy_path_writes_bounded_bootstrap_config() {
+    let temp = tempfile::tempdir().expect("tempdir");
+    init_git_repo(temp.path());
+    std::fs::write(
+        temp.path().join("package.json"),
+        "{\n  \"name\": \"demo\",\n  \"packageManager\": \"pnpm@9.0.0\"\n}\n",
+    )
+    .expect("write package json");
+
+    let mut input = std::io::Cursor::new("copy-secrets.cmd\n\nalways\n");
+    let mut output = Vec::new();
+    let config_path =
+        run_env_setup_wizard(temp.path(), &mut input, &mut output).expect("wizard should succeed");
+
+    assert_eq!(config_path, temp.path().join(".nox").join("session.yaml"));
+    let raw = std::fs::read_to_string(&config_path).expect("read wizard config");
+    assert!(raw.contains("secrets_copy:"), "raw={raw}");
+    assert!(raw.contains("command: \"copy-secrets.cmd\""), "raw={raw}");
+    assert!(raw.contains("dependency_install:"), "raw={raw}");
+    assert!(raw.contains("command: \"pnpm install\""), "raw={raw}");
+    assert!(raw.contains("install_strategy: \"always\""), "raw={raw}");
+    assert!(
+        !raw.contains("worktree_root"),
+        "wizard checkpoint-1 must stay bounded to env/bootstrap config: {raw}"
+    );
+
+    let rendered_output = String::from_utf8(output).expect("utf8 wizard output");
+    assert!(
+        rendered_output.contains("Scope: env/bootstrap setup only."),
+        "output={rendered_output}"
+    );
+    assert!(
+        rendered_output.contains("Secrets copy is optional."),
+        "output={rendered_output}"
+    );
+    assert!(
+        rendered_output.contains("runs first inside each session worktree"),
+        "output={rendered_output}"
+    );
+    assert!(
+        rendered_output.contains("Dependency install runs after secrets copy"),
+        "output={rendered_output}"
+    );
+}
+
+#[test]
+fn session_wizard_cli_entrypoint_accepts_happy_path_input() {
+    let temp = tempfile::tempdir().expect("tempdir");
+    init_git_repo(temp.path());
+
+    let output = run_nox_with_stdin(temp.path(), ["session", "wizard"], "\nnpm ci\nif-missing\n");
+    assert!(
+        output.status.success(),
+        "stderr: {}",
+        String::from_utf8_lossy(&output.stderr)
+    );
+
+    let config_path = temp.path().join(".nox").join("session.yaml");
+    let raw = std::fs::read_to_string(&config_path).expect("read wizard config");
+    assert!(!raw.contains("secrets_copy:"), "raw={raw}");
+    assert!(raw.contains("dependency_install:"), "raw={raw}");
+    assert!(raw.contains("command: \"npm ci\""), "raw={raw}");
+    assert!(
+        raw.contains("install_strategy: \"if-missing\""),
+        "raw={raw}"
+    );
+}
+
+#[test]
+fn wizard_updates_existing_supported_config_deterministically() {
+    let temp = tempfile::tempdir().expect("tempdir");
+    init_git_repo(temp.path());
+    std::fs::create_dir_all(temp.path().join(".nox")).expect("create .nox");
+    std::fs::write(
+        temp.path().join(".nox").join("session.yaml"),
+        "secrets_copy:\n  command: \"old-secrets\"\ndependency_install:\n  command: \"old-install\"\ninstall_strategy: \"never\"\n",
+    )
+    .expect("seed existing config");
+
+    let mut input = std::io::Cursor::new("\nyarn install\nalways\n");
+    let mut output = Vec::new();
+    let config_path = run_env_setup_wizard(temp.path(), &mut input, &mut output)
+        .expect("wizard should update config");
+
+    let raw = std::fs::read_to_string(&config_path).expect("read updated config");
+    assert_eq!(
+        raw,
+        "dependency_install:\n  command: \"yarn install\"\ninstall_strategy: \"always\"\n"
+    );
+
+    let plan = load_bootstrap_plan(&config_path).expect("load updated plan");
+    assert_eq!(plan.secrets_copy, None);
+    assert_eq!(plan.dependency_install.as_deref(), Some("yarn install"));
+    assert_eq!(plan.install_strategy, InstallStrategy::Always);
 }
 
 #[test]
@@ -385,8 +504,11 @@ fn absent_config_runs_zero_bootstrap_steps_and_emits_skipped_contract() {
 #[test]
 fn manager_detection_precedence_prefers_workspace_over_package_manager() {
     let temp = tempfile::tempdir().expect("tempdir");
-    std::fs::write(temp.path().join("pnpm-workspace.yaml"), "packages:\n  - apps/*\n")
-        .expect("write workspace");
+    std::fs::write(
+        temp.path().join("pnpm-workspace.yaml"),
+        "packages:\n  - apps/*\n",
+    )
+    .expect("write workspace");
     std::fs::write(
         temp.path().join("package.json"),
         "{\n  \"name\": \"demo\",\n  \"packageManager\": \"npm@10.5.0\"\n}\n",
@@ -414,8 +536,11 @@ fn manager_detection_precedence_prefers_package_manager_over_lockfile() {
 #[test]
 fn manager_detection_lockfile_precedence_prefers_pnpm_lock() {
     let temp = tempfile::tempdir().expect("tempdir");
-    std::fs::write(temp.path().join("pnpm-lock.yaml"), "lockfileVersion: '9.0'\n")
-        .expect("write pnpm lock");
+    std::fs::write(
+        temp.path().join("pnpm-lock.yaml"),
+        "lockfileVersion: '9.0'\n",
+    )
+    .expect("write pnpm lock");
     std::fs::write(temp.path().join("package-lock.json"), "{}\n").expect("write npm lock");
 
     let manager = detect_package_manager(temp.path()).expect("detect manager");
@@ -579,8 +704,11 @@ fn resume_rerun_triggers_only_on_lockfile_change_or_strategy_always() {
     );
     assert_eq!(read_trimmed_lines(&install_log).len(), 1);
 
-    std::fs::write(temp.path().join("package-lock.json"), "{\n  \"lockfileVersion\": 3\n}\n")
-        .expect("write lockfile");
+    std::fs::write(
+        temp.path().join("package-lock.json"),
+        "{\n  \"lockfileVersion\": 3\n}\n",
+    )
+    .expect("write lockfile");
     let resume_lock_change = run_nox(
         temp.path(),
         ["session", "start", "--id", "ses-trigger", "--resume"],
@@ -615,7 +743,10 @@ fn toolchain_rust_mismatch_blocks_session_start_with_deterministic_remediation()
     )
     .expect("write rust toolchain");
 
-    let output = run_nox(temp.path(), ["session", "start", "--id", "ses-rust-mismatch"]);
+    let output = run_nox(
+        temp.path(),
+        ["session", "start", "--id", "ses-rust-mismatch"],
+    );
     assert!(!output.status.success(), "expected mismatch failure");
 
     let stderr = String::from_utf8_lossy(&output.stderr);

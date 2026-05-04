@@ -1,3 +1,4 @@
+use std::io::{BufRead, Write};
 use std::path::{Path, PathBuf};
 use std::process::Command;
 use std::thread;
@@ -61,6 +62,65 @@ pub struct BootstrapStepResult {
     pub message: String,
     pub stdout_log_path: PathBuf,
     pub stderr_log_path: PathBuf,
+}
+
+pub fn run_env_setup_wizard<R: BufRead, W: Write>(
+    repo_root: &Path,
+    input: &mut R,
+    output: &mut W,
+) -> Result<PathBuf, String> {
+    let manager = detect_package_manager(repo_root)?;
+    let default_dependency_command = default_dependency_install_command(&manager);
+    let config_path = repo_root.join(".nox").join("session.yaml");
+
+    writeln!(output, "nox env setup wizard")
+        .map_err(|err| format!("wizard failed: unable to write intro: {err}"))?;
+    writeln!(output, "Scope: env/bootstrap setup only.")
+        .map_err(|err| format!("wizard failed: unable to write scope note: {err}"))?;
+    writeln!(
+        output,
+        "Secrets copy is optional. Use it for local-only files such as .env that must exist before dependency install runs."
+    )
+    .map_err(|err| format!("wizard failed: unable to write secrets note: {err}"))?;
+
+    let secrets_copy = prompt_optional_command(
+        input,
+        output,
+        "Optional secrets copy command (runs first inside each session worktree; blank to skip): ",
+        None,
+    )?;
+    writeln!(
+        output,
+        "Dependency install runs after secrets copy inside each session worktree."
+    )
+    .map_err(|err| format!("wizard failed: unable to write dependency note: {err}"))?;
+    let dependency_install = prompt_optional_command(
+        input,
+        output,
+        &format!(
+            "Dependency install command [default: {}] (blank to accept default): ",
+            default_dependency_command
+        ),
+        Some(default_dependency_command.as_str()),
+    )?;
+    let install_strategy_raw = prompt_required_line(
+        input,
+        output,
+        "Install strategy [if-missing|always|never] (blank for if-missing): ",
+        Some("if-missing"),
+    )?;
+    let install_strategy = parse_install_strategy(&install_strategy_raw)?;
+
+    let plan = BootstrapPlan {
+        secrets_copy,
+        dependency_install,
+        install_strategy,
+    };
+    write_bootstrap_plan(&config_path, &plan)?;
+
+    writeln!(output, "Wrote {}", config_path.display())
+        .map_err(|err| format!("wizard failed: unable to write completion: {err}"))?;
+    Ok(config_path)
 }
 
 pub fn detect_package_manager(repo_root: &Path) -> Result<String, String> {
@@ -148,7 +208,10 @@ pub fn validate_toolchain_requirements(repo_root: &Path) -> Result<(), String> {
     Ok(())
 }
 
-pub fn compute_env_state_marker(repo_root: &Path, manager: &str) -> Result<EnvMarkerSnapshot, String> {
+pub fn compute_env_state_marker(
+    repo_root: &Path,
+    manager: &str,
+) -> Result<EnvMarkerSnapshot, String> {
     Ok(EnvMarkerSnapshot {
         manager: manager.to_string(),
         lockfile_hash: compute_lockfile_hash(repo_root, manager)?,
@@ -231,6 +294,46 @@ pub fn load_bootstrap_plan(config_path: &Path) -> Result<BootstrapPlan, String> 
     Ok(plan)
 }
 
+pub fn write_bootstrap_plan(config_path: &Path, plan: &BootstrapPlan) -> Result<(), String> {
+    if let Some(parent) = config_path.parent() {
+        std::fs::create_dir_all(parent).map_err(|err| {
+            format!(
+                "failed to create bootstrap config directory '{}': {err}",
+                parent.display()
+            )
+        })?;
+    }
+    std::fs::write(config_path, render_bootstrap_plan(plan)).map_err(|err| {
+        format!(
+            "failed to write bootstrap config '{}': {err}",
+            config_path.display()
+        )
+    })
+}
+
+pub fn render_bootstrap_plan(plan: &BootstrapPlan) -> String {
+    let mut lines = Vec::new();
+    if let Some(command) = &plan.secrets_copy {
+        lines.push("secrets_copy:".to_string());
+        lines.push(format!(
+            "  command: \"{}\"",
+            escape_yaml_double_quoted(command)
+        ));
+    }
+    if let Some(command) = &plan.dependency_install {
+        lines.push("dependency_install:".to_string());
+        lines.push(format!(
+            "  command: \"{}\"",
+            escape_yaml_double_quoted(command)
+        ));
+    }
+    lines.push(format!(
+        "install_strategy: \"{}\"",
+        install_strategy_as_str(plan.install_strategy)
+    ));
+    lines.join("\n") + "\n"
+}
+
 fn parse_install_strategy(raw: &str) -> Result<InstallStrategy, String> {
     match raw.trim().to_ascii_lowercase().as_str() {
         "never" => Ok(InstallStrategy::Never),
@@ -241,6 +344,65 @@ fn parse_install_strategy(raw: &str) -> Result<InstallStrategy, String> {
             other
         )),
     }
+}
+
+fn install_strategy_as_str(strategy: InstallStrategy) -> &'static str {
+    match strategy {
+        InstallStrategy::Never => "never",
+        InstallStrategy::IfMissing => "if-missing",
+        InstallStrategy::Always => "always",
+    }
+}
+
+fn default_dependency_install_command(manager: &str) -> String {
+    match manager {
+        "pnpm" => "pnpm install".to_string(),
+        "yarn" => "yarn install".to_string(),
+        _ => "npm install".to_string(),
+    }
+}
+
+fn prompt_optional_command<R: BufRead, W: Write>(
+    input: &mut R,
+    output: &mut W,
+    prompt: &str,
+    blank_default: Option<&str>,
+) -> Result<Option<String>, String> {
+    let raw = prompt_required_line(input, output, prompt, blank_default)?;
+    let trimmed = raw.trim();
+    if trimmed.is_empty() {
+        Ok(None)
+    } else {
+        Ok(Some(trimmed.to_string()))
+    }
+}
+
+fn prompt_required_line<R: BufRead, W: Write>(
+    input: &mut R,
+    output: &mut W,
+    prompt: &str,
+    blank_default: Option<&str>,
+) -> Result<String, String> {
+    write!(output, "{prompt}")
+        .map_err(|err| format!("wizard failed: unable to write prompt: {err}"))?;
+    output
+        .flush()
+        .map_err(|err| format!("wizard failed: unable to flush prompt: {err}"))?;
+
+    let mut line = String::new();
+    input
+        .read_line(&mut line)
+        .map_err(|err| format!("wizard failed: unable to read input: {err}"))?;
+    let trimmed = line.trim().to_string();
+    if trimmed.is_empty() {
+        Ok(blank_default.unwrap_or("").to_string())
+    } else {
+        Ok(trimmed)
+    }
+}
+
+fn escape_yaml_double_quoted(value: &str) -> String {
+    value.replace('\\', "\\\\").replace('"', "\\\"")
 }
 
 fn parse_inline_value(line: &str, key: &str) -> Option<String> {
@@ -303,12 +465,8 @@ fn compute_lockfile_hash(repo_root: &Path, manager: &str) -> Result<String, Stri
     if !lockfile.exists() {
         return Ok("none".to_string());
     }
-    let bytes = std::fs::read(&lockfile).map_err(|err| {
-        format!(
-            "failed to read lockfile '{}': {err}",
-            lockfile.display()
-        )
-    })?;
+    let bytes = std::fs::read(&lockfile)
+        .map_err(|err| format!("failed to read lockfile '{}': {err}", lockfile.display()))?;
     Ok(stable_hash_hex(&bytes))
 }
 
@@ -447,18 +605,18 @@ pub fn execute_bootstrap_steps_with_timeout(
     }
     if let Some(command) = &plan.dependency_install {
         if should_run_dependency_install(worktree_path, plan.install_strategy) {
-        let step = run_bootstrap_step(
-            session_root,
-            worktree_path,
-            "dependency_install",
-            command,
-            timeout,
-        )?;
-        let should_stop = step.exit_code != 0;
-        steps.push(step);
-        if should_stop {
-            return Ok(BootstrapRunResult { steps });
-        }
+            let step = run_bootstrap_step(
+                session_root,
+                worktree_path,
+                "dependency_install",
+                command,
+                timeout,
+            )?;
+            let should_stop = step.exit_code != 0;
+            steps.push(step);
+            if should_stop {
+                return Ok(BootstrapRunResult { steps });
+            }
         }
     }
     Ok(BootstrapRunResult { steps })
@@ -473,7 +631,8 @@ fn should_run_dependency_install(worktree_path: &Path, strategy: InstallStrategy
 }
 
 pub fn will_run_dependency_install(worktree_path: &Path, plan: &BootstrapPlan) -> bool {
-    plan.dependency_install.is_some() && should_run_dependency_install(worktree_path, plan.install_strategy)
+    plan.dependency_install.is_some()
+        && should_run_dependency_install(worktree_path, plan.install_strategy)
 }
 
 fn run_bootstrap_step(
@@ -516,7 +675,10 @@ fn run_bootstrap_step(
             .current_dir(worktree_path)
             .env(
                 "NOX_SESSION_ID",
-                session_root.file_name().and_then(|s| s.to_str()).unwrap_or(""),
+                session_root
+                    .file_name()
+                    .and_then(|s| s.to_str())
+                    .unwrap_or(""),
             )
             .env("NOX_WORKTREE_PATH", worktree_path)
             .spawn()
@@ -527,7 +689,10 @@ fn run_bootstrap_step(
             .current_dir(worktree_path)
             .env(
                 "NOX_SESSION_ID",
-                session_root.file_name().and_then(|s| s.to_str()).unwrap_or(""),
+                session_root
+                    .file_name()
+                    .and_then(|s| s.to_str())
+                    .unwrap_or(""),
             )
             .env("NOX_WORKTREE_PATH", worktree_path)
             .spawn()

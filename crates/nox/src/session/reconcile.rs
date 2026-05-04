@@ -259,10 +259,13 @@ fn active_sessions(repo_root: &Path) -> Result<Vec<ActiveSession>, String> {
 
     let mut sessions = Vec::new();
     for entry in entries {
-        let entry = entry.map_err(|err| format!("session quit failed: unable to read session entry: {err}"))?;
+        let entry = entry
+            .map_err(|err| format!("session quit failed: unable to read session entry: {err}"))?;
         let is_dir = entry
             .file_type()
-            .map_err(|err| format!("session quit failed: unable to inspect session entry type: {err}"))?
+            .map_err(|err| {
+                format!("session quit failed: unable to inspect session entry type: {err}")
+            })?
             .is_dir();
         if !is_dir {
             continue;
@@ -354,5 +357,7 @@ fn git_branch_exists(repo_root: &Path, branch: &str) -> Result<bool, String> {
         return Err(format!("git branch --list failed: {stderr}"));
     }
     let listing = String::from_utf8_lossy(&output.stdout);
-    Ok(listing.lines().any(|line| line.trim_end().ends_with(branch)))
+    Ok(listing
+        .lines()
+        .any(|line| line.trim_end().ends_with(branch)))
 }

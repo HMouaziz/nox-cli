@@ -95,13 +95,22 @@ pub fn write_state(path: &Path, state: &PersistedSessionState) -> Result<(), Str
         "  \"session_id\": \"{}\",\n",
         json_escape(&state.session_id)
     ));
-    json.push_str(&format!("  \"branch\": \"{}\",\n", json_escape(&state.branch)));
+    json.push_str(&format!(
+        "  \"branch\": \"{}\",\n",
+        json_escape(&state.branch)
+    ));
     json.push_str(&format!(
         "  \"worktree_path\": \"{}\",\n",
         json_escape(&state.worktree_path)
     ));
-    json.push_str(&format!("  \"state\": \"{}\",\n", json_escape(&state.state)));
-    json.push_str(&format!("  \"message\": \"{}\",\n", json_escape(&state.message)));
+    json.push_str(&format!(
+        "  \"state\": \"{}\",\n",
+        json_escape(&state.state)
+    ));
+    json.push_str(&format!(
+        "  \"message\": \"{}\",\n",
+        json_escape(&state.message)
+    ));
     if let Some(config_path) = &state.config_path {
         json.push_str(&format!(
             "  \"config_path\": \"{}\",\n",
@@ -158,12 +167,25 @@ pub fn write_state(path: &Path, state: &PersistedSessionState) -> Result<(), Str
 pub fn read_env_state_marker(path: &Path) -> Result<EnvStateMarker, String> {
     let raw = std::fs::read_to_string(path)
         .map_err(|err| format!("failed to read env marker '{}': {err}", path.display()))?;
-    let manager = parse_json_string_field(&raw, "manager")
-        .ok_or_else(|| format!("failed to parse env marker '{}': missing manager", path.display()))?;
-    let lockfile_hash = parse_json_string_field(&raw, "lockfile_hash")
-        .ok_or_else(|| format!("failed to parse env marker '{}': missing lockfile_hash", path.display()))?;
-    let toolchain_fingerprint = parse_json_string_field(&raw, "toolchain_fingerprint")
-        .ok_or_else(|| format!("failed to parse env marker '{}': missing toolchain_fingerprint", path.display()))?;
+    let manager = parse_json_string_field(&raw, "manager").ok_or_else(|| {
+        format!(
+            "failed to parse env marker '{}': missing manager",
+            path.display()
+        )
+    })?;
+    let lockfile_hash = parse_json_string_field(&raw, "lockfile_hash").ok_or_else(|| {
+        format!(
+            "failed to parse env marker '{}': missing lockfile_hash",
+            path.display()
+        )
+    })?;
+    let toolchain_fingerprint =
+        parse_json_string_field(&raw, "toolchain_fingerprint").ok_or_else(|| {
+            format!(
+                "failed to parse env marker '{}': missing toolchain_fingerprint",
+                path.display()
+            )
+        })?;
 
     Ok(EnvStateMarker {
         manager: json_unescape(&manager),

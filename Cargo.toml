@@ -1,3 +1,9 @@
 [workspace]
 members = ["crates/nox-core", "crates/noxd", "crates/nox", "crates/nox-cli"]
 resolver = "2"
+
+[workspace.metadata.nox.release]
+public_crate = "nox"
+version_source = "crates/nox/Cargo.toml"
+installer_binary = "nox"
+excluded_crates = ["crates/nox-cli"]

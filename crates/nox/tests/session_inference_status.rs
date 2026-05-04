@@ -91,6 +91,78 @@ fn slash_path(path: &Path) -> String {
 }
 
 #[test]
+fn session_path_resolves_single_active_session_without_id() {
+    let temp = tempfile::tempdir().expect("tempdir");
+    init_git_repo(temp.path());
+    let worktree = create_active_session(temp.path(), "ses-path-single", "feature/path-single");
+
+    let output = run_nox(temp.path(), ["session", "path"]);
+    assert!(
+        output.status.success(),
+        "stderr: {}",
+        String::from_utf8_lossy(&output.stderr)
+    );
+    assert_eq!(
+        String::from_utf8_lossy(&output.stdout).trim(),
+        slash_path(&worktree)
+    );
+}
+
+#[test]
+fn session_path_resolves_active_session_by_branch() {
+    let temp = tempfile::tempdir().expect("tempdir");
+    init_git_repo(temp.path());
+    let worktree = create_active_session(temp.path(), "ses-path-branch", "feature/path-branch");
+
+    let output = run_nox(
+        temp.path(),
+        ["session", "path", "--branch", "feature/path-branch"],
+    );
+    assert!(
+        output.status.success(),
+        "stderr: {}",
+        String::from_utf8_lossy(&output.stderr)
+    );
+    assert_eq!(
+        String::from_utf8_lossy(&output.stdout).trim(),
+        slash_path(&worktree)
+    );
+}
+
+#[test]
+fn session_path_blocks_ambiguous_branch_matches() {
+    let temp = tempfile::tempdir().expect("tempdir");
+    init_git_repo(temp.path());
+    write_state(
+        temp.path(),
+        "ses-path-a",
+        "ses-path-a",
+        "active",
+        "feature/shared",
+        "C:/tmp/a",
+    );
+    write_state(
+        temp.path(),
+        "ses-path-b",
+        "ses-path-b",
+        "active",
+        "feature/shared",
+        "C:/tmp/b",
+    );
+
+    let output = run_nox(
+        temp.path(),
+        ["session", "path", "--branch", "feature/shared"],
+    );
+    assert!(!output.status.success(), "expected ambiguity block");
+    let stderr = String::from_utf8_lossy(&output.stderr);
+    assert!(
+        stderr.contains("ambiguous active session candidates (2): ses-path-a:feature/shared:C:/tmp/a,ses-path-b:feature/shared:C:/tmp/b"),
+        "stderr={stderr}"
+    );
+}
+
+#[test]
 fn session_start_without_repo_or_id_infers_and_generates() {
     let temp = tempfile::tempdir().expect("tempdir");
     init_git_repo(temp.path());
@@ -129,7 +201,11 @@ fn session_start_without_repo_or_id_infers_and_generates() {
         .join("sessions")
         .join(generated_id)
         .join("state.json");
-    assert!(state_path.exists(), "state file missing: {}", state_path.display());
+    assert!(
+        state_path.exists(),
+        "state file missing: {}",
+        state_path.display()
+    );
 }
 
 #[test]
@@ -246,7 +322,11 @@ fn session_status_without_id_skips_corrupted_entries_with_warning() {
         "C:/tmp/diff",
     );
 
-    let invalid_dir = temp.path().join(".nox").join("sessions").join("ses-invalid");
+    let invalid_dir = temp
+        .path()
+        .join(".nox")
+        .join("sessions")
+        .join("ses-invalid");
     std::fs::create_dir_all(&invalid_dir).expect("create invalid dir");
     std::fs::write(invalid_dir.join("state.json"), "{not-json").expect("write invalid");
 
@@ -254,7 +334,9 @@ fn session_status_without_id_skips_corrupted_entries_with_warning() {
     assert!(output.status.success(), "expected success");
     let stdout = String::from_utf8_lossy(&output.stdout);
     assert!(
-        stdout.contains("session_id=ses-good state=active branch=nox/ses-good worktree_path=C:/tmp/good"),
+        stdout.contains(
+            "session_id=ses-good state=active branch=nox/ses-good worktree_path=C:/tmp/good"
+        ),
         "stdout={stdout}"
     );
 
@@ -263,8 +345,14 @@ fn session_status_without_id_skips_corrupted_entries_with_warning() {
         stderr.contains("warning: skipped session file"),
         "stderr={stderr}"
     );
-    assert!(stderr.contains("folder/session_id mismatch"), "stderr={stderr}");
-    assert!(stderr.contains("missing required field session_id"), "stderr={stderr}");
+    assert!(
+        stderr.contains("folder/session_id mismatch"),
+        "stderr={stderr}"
+    );
+    assert!(
+        stderr.contains("missing required field session_id"),
+        "stderr={stderr}"
+    );
 }
 
 #[test]
@@ -275,7 +363,10 @@ fn session_status_without_id_returns_empty_message_when_missing_sessions_dir() {
     let output = run_nox(temp.path(), ["session", "status"]);
     assert!(output.status.success(), "expected success");
     let stdout = String::from_utf8_lossy(&output.stdout);
-    let expected = format!("inferred_repo={}\nno sessions found\n", slash_path(temp.path()));
+    let expected = format!(
+        "inferred_repo={}\nno sessions found\n",
+        slash_path(temp.path())
+    );
     assert_eq!(stdout, expected);
 }
 
@@ -310,10 +401,7 @@ fn session_quit_with_explicit_id_bypasses_inference_when_multiple_active_session
     let _a = create_active_session(temp.path(), "ses-explicit-a", "feature/explicit-a");
     let _b = create_active_session(temp.path(), "ses-explicit-b", "feature/explicit-b");
 
-    let output = run_nox(
-        temp.path(),
-        ["session", "quit", "--id", "ses-explicit-a"],
-    );
+    let output = run_nox(temp.path(), ["session", "quit", "--id", "ses-explicit-a"]);
     assert!(
         output.status.success(),
         "stderr: {}",
@@ -360,8 +448,14 @@ fn session_doctor_plain_report_shape_and_order_are_deterministic() {
     );
 
     let stdout = String::from_utf8_lossy(&output.stdout);
-    assert!(stdout.contains("doctor_schema_version=1"), "stdout={stdout}");
-    assert!(stdout.contains("session_id=ses-doctor-pass"), "stdout={stdout}");
+    assert!(
+        stdout.contains("doctor_schema_version=1"),
+        "stdout={stdout}"
+    );
+    assert!(
+        stdout.contains("session_id=ses-doctor-pass"),
+        "stdout={stdout}"
+    );
 
     let checks = check_lines(&stdout);
     assert_eq!(checks.len(), 7, "stdout={stdout}");
@@ -458,7 +552,11 @@ fn session_doctor_fail_returns_non_zero_exit() {
 fn session_doctor_reports_state_integrity_failure_for_corrupt_state() {
     let temp = tempfile::tempdir().expect("tempdir");
     init_git_repo(temp.path());
-    let state_dir = temp.path().join(".nox").join("sessions").join("ses-corrupt");
+    let state_dir = temp
+        .path()
+        .join(".nox")
+        .join("sessions")
+        .join("ses-corrupt");
     std::fs::create_dir_all(&state_dir).expect("create state dir");
     std::fs::write(state_dir.join("state.json"), "{not-json").expect("write corrupt state");
 
@@ -479,7 +577,10 @@ fn session_doctor_reports_state_integrity_failure_for_corrupt_state() {
 fn session_doctor_toolchain_mismatch_is_failed_check() {
     let temp = tempfile::tempdir().expect("tempdir");
     init_git_repo(temp.path());
-    let start = run_nox(temp.path(), ["session", "start", "--id", "ses-doctor-toolchain"]);
+    let start = run_nox(
+        temp.path(),
+        ["session", "start", "--id", "ses-doctor-toolchain"],
+    );
     assert!(
         start.status.success(),
         "stderr: {}",
@@ -493,9 +594,18 @@ fn session_doctor_toolchain_mismatch_is_failed_check() {
 
     let output = run_nox(
         temp.path(),
-        ["--plain", "session", "doctor", "--id", "ses-doctor-toolchain"],
+        [
+            "--plain",
+            "session",
+            "doctor",
+            "--id",
+            "ses-doctor-toolchain",
+        ],
     );
     assert!(!output.status.success(), "expected fail exit");
     let stdout = String::from_utf8_lossy(&output.stdout);
-    assert!(stdout.contains("check=toolchain status=fail"), "stdout={stdout}");
+    assert!(
+        stdout.contains("check=toolchain status=fail"),
+        "stdout={stdout}"
+    );
 }

@@ -1,5 +1,5 @@
-use crate::pipeline::PipelineCommands;
 use crate::pipeline::execute;
+use crate::pipeline::PipelineCommands;
 use reqwest::Client;
 
 #[tokio::test]

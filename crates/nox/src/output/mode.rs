@@ -24,9 +24,7 @@ pub fn configure(plain: bool, no_color: bool) {
 }
 
 pub fn current() -> OutputMode {
-    *OUTPUT_MODE.get_or_init(|| {
-        resolve_mode(std::io::stdout().is_terminal(), false, false)
-    })
+    *OUTPUT_MODE.get_or_init(|| resolve_mode(std::io::stdout().is_terminal(), false, false))
 }
 
 pub fn is_human_rich() -> bool {

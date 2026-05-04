@@ -45,6 +45,17 @@ pub enum WorktreeRootSource {
     Default,
 }
 
+impl WorktreeRootSource {
+    pub fn as_str(self) -> &'static str {
+        match self {
+            Self::Cli => "cli",
+            Self::RepoConfig => "repo_config",
+            Self::GlobalConfig => "global_config",
+            Self::Default => "default",
+        }
+    }
+}
+
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct ResolvedWorktreeRoot {
     pub root_path: PathBuf,
@@ -55,6 +66,14 @@ pub struct ResolvedWorktreeRoot {
 pub enum WorktreePlan {
     ReuseExistingWorktree,
     Add(WorktreeAddMode),
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum ExistingBranchCheckoutState {
+    Clean,
+    Dirty,
+    Detached,
+    CheckedOutElsewhere,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -79,8 +98,7 @@ impl ShellLauncher for SystemShellLauncher {
             ShellProgram::Posix(program) => Command::new(program),
         };
         cmd.current_dir(cwd);
-        cmd.spawn()
-            .map_err(|err| LaunchError(err.to_string()))?;
+        cmd.spawn().map_err(|err| LaunchError(err.to_string()))?;
         Ok(())
     }
 }
@@ -135,6 +153,14 @@ pub fn shell_launch_fallback_line(worktree_path: &Path) -> String {
         "fallback_worktree_path={}",
         worktree_path.display().to_string().replace('\\', "/")
     )
+}
+
+pub fn navigation_helper_line(worktree_path: &Path) -> String {
+    format!("cd {}", worktree_path.display())
+}
+
+pub fn navigation_helper_line_for_session(session_id: &str, branch: &str) -> String {
+    format!("cd (nox session path --id {session_id}) # or: cd (nox session path --branch {branch})")
 }
 
 pub fn worktree_add_mode(decision: StartDecision) -> Option<WorktreeAddMode> {
@@ -218,6 +244,81 @@ pub fn read_global_config_worktree_root(path: &Path) -> Result<Option<PathBuf>, 
     read_worktree_root_from_config(path, "worktree_root", '=', "global config")
 }
 
+pub fn write_repo_config_worktree_root(
+    config_path: &Path,
+    worktree_root: &Path,
+) -> Result<(), String> {
+    let absolute = ensure_absolute(worktree_root, "--path")?;
+    if let Some(parent) = config_path.parent() {
+        std::fs::create_dir_all(parent).map_err(|err| {
+            format!(
+                "failed to create repo config directory '{}': {err}",
+                parent.display()
+            )
+        })?;
+    }
+
+    let existing = if config_path.exists() {
+        std::fs::read_to_string(config_path).map_err(|err| {
+            format!(
+                "failed to read repo config '{}': {err}",
+                config_path.display()
+            )
+        })?
+    } else {
+        String::new()
+    };
+
+    let rendered = render_repo_config_with_worktree_root(&existing, &absolute);
+    std::fs::write(config_path, rendered).map_err(|err| {
+        format!(
+            "failed to write repo config '{}': {err}",
+            config_path.display()
+        )
+    })
+}
+
+pub fn reset_repo_config_worktree_root(config_path: &Path) -> Result<bool, String> {
+    if !config_path.exists() {
+        return Ok(false);
+    }
+
+    let existing = std::fs::read_to_string(config_path).map_err(|err| {
+        format!(
+            "failed to read repo config '{}': {err}",
+            config_path.display()
+        )
+    })?;
+    let mut removed = false;
+    let lines = existing
+        .lines()
+        .filter_map(|line| {
+            if line.trim_start().starts_with("worktree_root:") {
+                removed = true;
+                None
+            } else {
+                Some(line.to_string())
+            }
+        })
+        .collect::<Vec<_>>();
+
+    if removed {
+        let rendered = if lines.is_empty() {
+            String::new()
+        } else {
+            lines.join("\n") + "\n"
+        };
+        std::fs::write(config_path, rendered).map_err(|err| {
+            format!(
+                "failed to write repo config '{}': {err}",
+                config_path.display()
+            )
+        })?;
+    }
+
+    Ok(removed)
+}
+
 fn read_worktree_root_from_config(
     path: &Path,
     key: &str,
@@ -243,11 +344,27 @@ fn read_worktree_root_from_config(
     Ok(None)
 }
 
-fn parse_config_key_value<'a>(
-    line: &'a str,
-    key: &str,
-    separator: char,
-) -> Option<&'a str> {
+fn render_repo_config_with_worktree_root(existing: &str, worktree_root: &Path) -> String {
+    let new_line = format!("worktree_root: \"{}\"", worktree_root.display());
+    let mut lines = Vec::new();
+    let mut replaced = false;
+    for line in existing.lines() {
+        if line.trim_start().starts_with("worktree_root:") {
+            if !replaced {
+                lines.push(new_line.clone());
+                replaced = true;
+            }
+            continue;
+        }
+        lines.push(line.to_string());
+    }
+    if !replaced {
+        lines.push(new_line);
+    }
+    lines.join("\n") + "\n"
+}
+
+fn parse_config_key_value<'a>(line: &'a str, key: &str, separator: char) -> Option<&'a str> {
     let split = line.find(separator)?;
     let lhs = line[..split].trim();
     if lhs != key {
@@ -305,9 +422,12 @@ fn normalize_with_existing_ancestor(path: &Path) -> Result<PathBuf, String> {
             .ok_or_else(|| format!("unable to normalize path '{}'", path.display()))?;
     }
 
-    let mut canonical = existing
-        .canonicalize()
-        .map_err(|err| format!("failed to canonicalize path '{}': {err}", existing.display()))?;
+    let mut canonical = existing.canonicalize().map_err(|err| {
+        format!(
+            "failed to canonicalize path '{}': {err}",
+            existing.display()
+        )
+    })?;
     for segment in suffix.iter().rev() {
         canonical.push(segment);
     }
@@ -349,7 +469,10 @@ fn is_component_prefix(root: &Path, candidate: &Path) -> bool {
     #[cfg(windows)]
     {
         let root_cmp = root.to_string_lossy().replace('\\', "/").to_lowercase();
-        let candidate_cmp = candidate.to_string_lossy().replace('\\', "/").to_lowercase();
+        let candidate_cmp = candidate
+            .to_string_lossy()
+            .replace('\\', "/")
+            .to_lowercase();
         return candidate_cmp == root_cmp || candidate_cmp.starts_with(&(root_cmp + "/"));
     }
 
@@ -376,8 +499,73 @@ pub fn worktree_plan(
         StartDecision::CreateAttachExistingBranch | StartDecision::Recover => {
             Ok(WorktreePlan::Add(WorktreeAddMode::UseExistingBranch))
         }
-        StartDecision::Block { .. } => Err("session start blocked: invalid start decision state".to_string()),
+        StartDecision::Block { .. } => {
+            Err("session start blocked: invalid start decision state".to_string())
+        }
     }
+}
+
+pub fn preflight_start_before_worktree_mutation(
+    repo_root: &Path,
+    worktree_path: &Path,
+    session_id: &str,
+) -> Result<(), String> {
+    #[cfg(not(windows))]
+    {
+        let _ = (repo_root, worktree_path, session_id);
+        Ok(())
+    }
+
+    #[cfg(windows)]
+    {
+        const WINDOWS_PATH_THRESHOLD: usize = 260;
+
+        let projected_len = projected_checkout_path_len(repo_root, worktree_path)?;
+        let git_longpaths_enabled = git_core_longpaths_enabled(repo_root)?;
+        if projected_len > WINDOWS_PATH_THRESHOLD && !git_longpaths_enabled {
+            return Err(format!(
+                "session start blocked: projected checkout path length {} exceeds Windows-safe threshold {} for worktree '{}', and git core.longpaths is disabled or unset in repo '{}'. Remediation: run `git -C {} config core.longpaths true` or choose a shorter `--worktree-root`, then rerun `nox session start --id {}`.",
+                projected_len,
+                WINDOWS_PATH_THRESHOLD,
+                worktree_path.display(),
+                repo_root.display(),
+                repo_root.display(),
+                session_id
+            ));
+        }
+        Ok(())
+    }
+}
+
+pub fn projected_checkout_path_len(
+    repo_root: &Path,
+    worktree_path: &Path,
+) -> Result<usize, String> {
+    let output = Command::new("git")
+        .arg("-C")
+        .arg(repo_root)
+        .arg("ls-files")
+        .arg("-z")
+        .output()
+        .map_err(|err| format!("failed to run git ls-files: {err}"))?;
+    if !output.status.success() {
+        let stderr = String::from_utf8_lossy(&output.stderr).trim().to_string();
+        return Err(format!("git ls-files failed: {stderr}"));
+    }
+
+    let worktree_prefix = worktree_path.display().to_string();
+    let max_len = output
+        .stdout
+        .split(|byte| *byte == 0)
+        .filter(|entry| !entry.is_empty())
+        .map(|entry| {
+            let rel = String::from_utf8_lossy(entry);
+            worktree_prefix.len() + 1 + rel.len()
+        })
+        .max()
+        .unwrap_or(worktree_prefix.len());
+
+    Ok(max_len)
 }
 
 pub fn evaluate_start_decision(facts: StartDecisionFacts) -> StartDecision {
@@ -601,15 +789,34 @@ pub fn enforce_collision_matrix(
 
     let decision = evaluate_start_decision(facts);
     match decision {
-        StartDecision::CreateNewBranch
-        | StartDecision::CreateAttachExistingBranch
-        | StartDecision::Resume
-        | StartDecision::Recover => Ok(decision),
+        StartDecision::CreateNewBranch | StartDecision::Resume | StartDecision::Recover => {
+            Ok(decision)
+        }
+        StartDecision::CreateAttachExistingBranch => {
+            match existing_branch_checkout_state_for_start(repo_root, branch)? {
+                ExistingBranchCheckoutState::Clean => Ok(decision),
+                ExistingBranchCheckoutState::Dirty => Err(collision_block_message(
+                    repo_root,
+                    session_id,
+                    branch,
+                    "EXISTING_BRANCH_DIRTY",
+                )?),
+                ExistingBranchCheckoutState::Detached => Err(collision_block_message(
+                    repo_root,
+                    session_id,
+                    branch,
+                    "EXISTING_BRANCH_DETACHED",
+                )?),
+                ExistingBranchCheckoutState::CheckedOutElsewhere => Err(collision_block_message(
+                    repo_root,
+                    session_id,
+                    branch,
+                    "EXISTING_BRANCH_CHECKED_OUT_ELSEWHERE",
+                )?),
+            }
+        }
         StartDecision::Block { code } => Err(collision_block_message(
-            repo_root,
-            session_id,
-            branch,
-            code,
+            repo_root, session_id, branch, code,
         )?),
     }
 }
@@ -654,11 +861,135 @@ fn collision_block_message(
             "session start blocked: --recover is only valid when branch '{}' has prior inactive session state.",
             branch
         )),
+        "EXISTING_BRANCH_DIRTY" => Ok(
+            "session start blocked: branch worktree has uncommitted changes. Remediation: commit, stash, or clean the branch worktree before starting a session on that branch.".to_string(),
+        ),
+        "EXISTING_BRANCH_DETACHED" => Ok(
+            "session start blocked: candidate branch worktree is detached HEAD. Remediation: reattach the branch or choose a different branch before starting a session.".to_string(),
+        ),
+        "EXISTING_BRANCH_CHECKED_OUT_ELSEWHERE" => Ok(
+            "session start blocked: branch is already checked out in another worktree. Remediation: quit/resume the owning session or switch that worktree away from the branch before retrying.".to_string(),
+        ),
         _ => Ok("session start blocked: invalid start state".to_string()),
     }
 }
 
-fn canonical_worktree_is_reusable(repo_root: &Path, canonical_worktree_path: &Path) -> Result<bool, String> {
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct GitWorktreeEntry {
+    pub path: PathBuf,
+    pub branch: Option<String>,
+    pub detached: bool,
+}
+
+pub fn parse_git_worktree_list_porcelain(raw: &str) -> Vec<GitWorktreeEntry> {
+    let mut entries = Vec::new();
+    let mut current_path: Option<PathBuf> = None;
+    let mut current_branch: Option<String> = None;
+    let mut current_detached = false;
+
+    for line in raw.lines() {
+        if line.is_empty() {
+            if let Some(path) = current_path.take() {
+                entries.push(GitWorktreeEntry {
+                    path,
+                    branch: current_branch.take(),
+                    detached: current_detached,
+                });
+            }
+            current_branch = None;
+            current_detached = false;
+            continue;
+        }
+        if let Some(value) = line.strip_prefix("worktree ") {
+            current_path = Some(PathBuf::from(value));
+            continue;
+        }
+        if let Some(value) = line.strip_prefix("branch refs/heads/") {
+            current_branch = Some(value.to_string());
+            continue;
+        }
+        if line == "detached" {
+            current_detached = true;
+        }
+    }
+
+    if let Some(path) = current_path {
+        entries.push(GitWorktreeEntry {
+            path,
+            branch: current_branch,
+            detached: current_detached,
+        });
+    }
+
+    entries
+}
+
+fn existing_branch_checkout_state_for_start(
+    repo_root: &Path,
+    branch: &str,
+) -> Result<ExistingBranchCheckoutState, String> {
+    let entries = git_worktree_entries(repo_root)?;
+    classify_existing_branch_checkout_state(repo_root, branch, &entries)
+}
+
+pub fn classify_existing_branch_checkout_state(
+    repo_root: &Path,
+    branch: &str,
+    entries: &[GitWorktreeEntry],
+) -> Result<ExistingBranchCheckoutState, String> {
+    let normalized_repo = normalize_path_for_compare(repo_root);
+    let branch_tip = git_rev_parse(repo_root, &format!("refs/heads/{branch}"))?;
+
+    for entry in entries {
+        if entry.branch.as_deref() == Some(branch) {
+            if worktree_has_uncommitted_changes(&entry.path)? {
+                return Ok(ExistingBranchCheckoutState::Dirty);
+            }
+            if normalize_path_for_compare(&entry.path) != normalized_repo {
+                return Ok(ExistingBranchCheckoutState::CheckedOutElsewhere);
+            }
+            return Ok(ExistingBranchCheckoutState::Clean);
+        }
+
+        if entry.detached {
+            let head = git_rev_parse(&entry.path, "HEAD")?;
+            if head == branch_tip {
+                return Ok(ExistingBranchCheckoutState::Detached);
+            }
+        }
+    }
+
+    if git_symbolic_branch(repo_root)?.as_deref() == Some(branch) {
+        if worktree_has_uncommitted_changes(repo_root)? {
+            return Ok(ExistingBranchCheckoutState::Dirty);
+        }
+    }
+
+    Ok(ExistingBranchCheckoutState::Clean)
+}
+
+fn git_worktree_entries(repo_root: &Path) -> Result<Vec<GitWorktreeEntry>, String> {
+    let output = Command::new("git")
+        .arg("-C")
+        .arg(repo_root)
+        .arg("worktree")
+        .arg("list")
+        .arg("--porcelain")
+        .output()
+        .map_err(|err| format!("failed to run git worktree list --porcelain: {err}"))?;
+    if !output.status.success() {
+        let stderr = String::from_utf8_lossy(&output.stderr).trim().to_string();
+        return Err(format!("git worktree list --porcelain failed: {stderr}"));
+    }
+    Ok(parse_git_worktree_list_porcelain(&String::from_utf8_lossy(
+        &output.stdout,
+    )))
+}
+
+fn canonical_worktree_is_reusable(
+    repo_root: &Path,
+    canonical_worktree_path: &Path,
+) -> Result<bool, String> {
     if !canonical_worktree_path.exists() {
         return Ok(false);
     }
@@ -673,7 +1004,9 @@ fn canonical_worktree_is_reusable(repo_root: &Path, canonical_worktree_path: &Pa
         .map_err(|err| format!("failed to run git worktree list: {err}"))?;
 
     if !list_output.status.success() {
-        let stderr = String::from_utf8_lossy(&list_output.stderr).trim().to_string();
+        let stderr = String::from_utf8_lossy(&list_output.stderr)
+            .trim()
+            .to_string();
         return Err(format!("git worktree list failed: {stderr}"));
     }
 
@@ -714,10 +1047,13 @@ fn find_active_binding(
         )
     })?;
     for entry in entries {
-        let entry = entry.map_err(|err| format!("session start failed: unable to read session entry: {err}"))?;
+        let entry = entry
+            .map_err(|err| format!("session start failed: unable to read session entry: {err}"))?;
         let is_dir = entry
             .file_type()
-            .map_err(|err| format!("session start failed: unable to inspect session entry type: {err}"))?
+            .map_err(|err| {
+                format!("session start failed: unable to inspect session entry type: {err}")
+            })?
             .is_dir();
         if !is_dir {
             continue;
@@ -759,10 +1095,13 @@ fn find_inactive_branch_state(
     })?;
 
     for entry in entries {
-        let entry = entry.map_err(|err| format!("session start failed: unable to read session entry: {err}"))?;
+        let entry = entry
+            .map_err(|err| format!("session start failed: unable to read session entry: {err}"))?;
         let is_dir = entry
             .file_type()
-            .map_err(|err| format!("session start failed: unable to inspect session entry type: {err}"))?
+            .map_err(|err| {
+                format!("session start failed: unable to inspect session entry type: {err}")
+            })?
             .is_dir();
         if !is_dir {
             continue;
@@ -803,5 +1142,81 @@ fn git_branch_exists(repo_root: &Path, branch: &str) -> Result<bool, String> {
         return Err(format!("git branch --list failed: {stderr}"));
     }
     let listing = String::from_utf8_lossy(&output.stdout);
-    Ok(listing.lines().any(|line| line.trim_end().ends_with(branch)))
+    Ok(listing
+        .lines()
+        .any(|line| line.trim_end().ends_with(branch)))
+}
+
+fn git_symbolic_branch(repo_root: &Path) -> Result<Option<String>, String> {
+    let output = Command::new("git")
+        .arg("-C")
+        .arg(repo_root)
+        .arg("symbolic-ref")
+        .arg("--quiet")
+        .arg("--short")
+        .arg("HEAD")
+        .output()
+        .map_err(|err| format!("failed to read current branch: {err}"))?;
+    if output.status.success() {
+        let branch = String::from_utf8_lossy(&output.stdout).trim().to_string();
+        if branch.is_empty() {
+            return Ok(None);
+        }
+        return Ok(Some(branch));
+    }
+    Ok(None)
+}
+
+fn git_rev_parse(repo_root: &Path, rev: &str) -> Result<String, String> {
+    let output = Command::new("git")
+        .arg("-C")
+        .arg(repo_root)
+        .arg("rev-parse")
+        .arg(rev)
+        .output()
+        .map_err(|err| format!("failed to run git rev-parse {rev}: {err}"))?;
+    if !output.status.success() {
+        let stderr = String::from_utf8_lossy(&output.stderr).trim().to_string();
+        return Err(format!("git rev-parse {rev} failed: {stderr}"));
+    }
+    Ok(String::from_utf8_lossy(&output.stdout).trim().to_string())
+}
+
+fn worktree_has_uncommitted_changes(worktree_path: &Path) -> Result<bool, String> {
+    let output = Command::new("git")
+        .arg("-C")
+        .arg(worktree_path)
+        .arg("status")
+        .arg("--porcelain")
+        .output()
+        .map_err(|err| format!("failed to run git status --porcelain: {err}"))?;
+    if !output.status.success() {
+        let stderr = String::from_utf8_lossy(&output.stderr).trim().to_string();
+        return Err(format!("git status --porcelain failed: {stderr}"));
+    }
+    Ok(!String::from_utf8_lossy(&output.stdout).trim().is_empty())
+}
+
+fn git_core_longpaths_enabled(repo_root: &Path) -> Result<bool, String> {
+    let output = Command::new("git")
+        .arg("-C")
+        .arg(repo_root)
+        .arg("config")
+        .arg("--bool")
+        .arg("core.longpaths")
+        .output()
+        .map_err(|err| format!("failed to read git core.longpaths: {err}"))?;
+
+    if !output.status.success() {
+        let stderr = String::from_utf8_lossy(&output.stderr).trim().to_string();
+        if stderr.is_empty() {
+            return Ok(false);
+        }
+        return Err(format!("git config --bool core.longpaths failed: {stderr}"));
+    }
+
+    let raw = String::from_utf8_lossy(&output.stdout)
+        .trim()
+        .to_ascii_lowercase();
+    Ok(raw == "true")
 }
