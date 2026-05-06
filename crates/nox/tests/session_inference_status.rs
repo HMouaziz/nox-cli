@@ -90,6 +90,17 @@ fn slash_path(path: &Path) -> String {
     path.display().to_string().replace('\\', "/")
 }
 
+fn shell_path(path: &Path) -> String {
+    #[cfg(windows)]
+    {
+        path.display().to_string().replace('/', "\\")
+    }
+    #[cfg(not(windows))]
+    {
+        path.display().to_string()
+    }
+}
+
 #[test]
 fn session_path_resolves_single_active_session_without_id() {
     let temp = tempfile::tempdir().expect("tempdir");
@@ -104,7 +115,7 @@ fn session_path_resolves_single_active_session_without_id() {
     );
     assert_eq!(
         String::from_utf8_lossy(&output.stdout).trim(),
-        slash_path(&worktree)
+        shell_path(&worktree)
     );
 }
 
@@ -125,7 +136,38 @@ fn session_path_resolves_active_session_by_branch() {
     );
     assert_eq!(
         String::from_utf8_lossy(&output.stdout).trim(),
-        slash_path(&worktree)
+        shell_path(&worktree)
+    );
+}
+
+#[test]
+fn session_path_blocks_stale_missing_worktree_before_shell_cd() {
+    let temp = tempfile::tempdir().expect("tempdir");
+    init_git_repo(temp.path());
+    let missing = temp.path().join("missing-worktree");
+    write_state(
+        temp.path(),
+        "ses-path-stale",
+        "ses-path-stale",
+        "active",
+        "feature/path-stale",
+        &slash_path(&missing),
+    );
+
+    let output = run_nox(temp.path(), ["session", "path", "--id", "ses-path-stale"]);
+    assert!(!output.status.success(), "expected stale path block");
+    let stderr = String::from_utf8_lossy(&output.stderr);
+    assert!(
+        stderr.contains("session path blocked: worktree path"),
+        "stderr={stderr}"
+    );
+    assert!(
+        stderr.contains("does not exist"),
+        "stderr={stderr}"
+    );
+    assert!(
+        stderr.contains("nox session doctor --id ses-path-stale"),
+        "stderr={stderr}"
     );
 }
 

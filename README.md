@@ -12,7 +12,7 @@ artifact named `nox-windows-x86_64-installer`.
 Preferred team install path:
 
 ```powershell
-nox-windows-x86_64-setup-v0.14.0.exe
+nox-windows-x86_64-setup-v0.14.1.exe
 ```
 
 Double-click the setup executable. It installs `nox.exe` to:
@@ -33,7 +33,7 @@ nox session --help
 Scriptable install fallback:
 
 ```powershell
-Expand-Archive .\nox-windows-x86_64-installer-v0.14.0.zip -DestinationPath .\nox-installer
+Expand-Archive .\nox-windows-x86_64-installer-v0.14.1.zip -DestinationPath .\nox-installer
 powershell -ExecutionPolicy Bypass -File .\nox-installer\install-nox.ps1
 ```
 

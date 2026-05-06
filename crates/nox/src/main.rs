@@ -1132,7 +1132,8 @@ fn run_session_path(
                     candidate.session_id, candidate.state
                 ));
             }
-            println!("{}", candidate.worktree_path);
+            let path = render_existing_session_path(candidate)?;
+            println!("{path}");
             Ok(())
         }
         _ => Err(format!(
@@ -1176,6 +1177,26 @@ fn collect_session_path_candidates(repo_root: &Path) -> Result<Vec<SessionPathCa
 
     candidates.sort_by(|left, right| left.session_id.cmp(&right.session_id));
     Ok(candidates)
+}
+
+fn render_existing_session_path(candidate: &SessionPathCandidate) -> Result<String, String> {
+    let path = PathBuf::from(&candidate.worktree_path);
+    if !path.exists() {
+        return Err(format!(
+            "session path blocked: worktree path '{}' for session '{}' does not exist. Remediation: run `nox session doctor --id {}` or `nox session quit --id {}` to reconcile stale state.",
+            candidate.worktree_path, candidate.session_id, candidate.session_id, candidate.session_id
+        ));
+    }
+
+    let display = path.display().to_string();
+    #[cfg(windows)]
+    {
+        Ok(display.replace('/', "\\"))
+    }
+    #[cfg(not(windows))]
+    {
+        Ok(display)
+    }
 }
 
 fn render_session_path_candidates(candidates: &[SessionPathCandidate]) -> String {
